@@ -81,6 +81,23 @@ func vloer(x: float, z: float) -> float:
 	## de hoogte van wat je betreedt: het dek van een brug, of anders de grond
 	var e := dek(x, z); return e.y if e.x > 0.0 and e.x < 16.0 else land(x, z)
 func dek(x: float, z: float) -> Vector2:
+	var e := _dek_raw(x, z)
+	if e.x > 0.0 and e.x < 16.0: e.y += _brug_verschuif(x, z)
+	return e
+static func brug_positie(x: float, z: float) -> Vector2:
+	var dx := x - 1081.0; var dz := z + 48.0
+	return Vector2(dx * cos(.609) - dz * sin(.609), dx * sin(.609) + dz * cos(.609))
+func _brug_verschuif(x: float, z: float) -> float:
+	## De AHN-meting heeft op de Stadsbrug een kunstmatige bult midden in het hefdeel.
+	## De lange aanlopen blijven zoals ze waren; dek, oppervlak en leuningen bewegen samen.
+	var p := brug_positie(x, z); var langs := p.x; var dwars := p.y
+	if absf(langs) >= 30.0 or absf(dwars) >= 14.0: return 0.0
+	var midden := _dek_raw(1081.0 + langs * cos(.609), -48.0 - langs * sin(.609))
+	if midden.x == 0.0: return 0.0
+	var einde := 1.0 - smoothstep(18.0, 30.0, absf(langs))
+	var kant := 1.0 - smoothstep(10.0, 14.0, absf(dwars))
+	return (7.15 - midden.y) * einde * kant
+func _dek_raw(x: float, z: float) -> Vector2:
 	## ligt hier een brug of viaduct: (code, hoogte), code 0 als er niets is, plus 16 als er iets onderdoor gaat
 	var v := _va(x, z); if v.d.is_empty(): return Vector2.ZERO
 	var k := Vector2i(roundi(x / 60.0) + 100, roundi(z / 120.0)); var c: int = v.d[_cel(k, x, z)]; if c == 0: return Vector2.ZERO
@@ -199,17 +216,21 @@ func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
 			var c := b.decode_u16(pn + i * 2); var P := PackedVector2Array(); P.resize(c); var sx := 0; var sz := 0; var sy := 0; var i0 := o.V.size()
 			for j in c:
 				sx += b.decode_s16(px); sz += b.decode_s16(pz); px += 2; pz += 2; var x := sx * .01; var z := sz * .01; P[j] = Vector2(x, z)
-				if ty: sy += b.decode_s16(py); py += 2; o.punt(Vector3(x, sy * .01, z), Vector3.UP if ty == 1 else Vector3.DOWN, X)
+				if ty:
+					sy += b.decode_s16(py); py += 2
+					var y := sy * .01
+					if y > 3.0: y += _brug_verschuif(x + ox, z + oz)
+					o.punt(Vector3(x, y, z), Vector3.UP if ty == 1 else Vector3.DOWN, X)
 			if ty: _driehoeken(o, P, i0, ty == 2); continue
 			var mn := P[0]; var mx := P[0]; for v in P: mn = mn.min(v); mx = mx.max(v)
 			var a0 := floori(mn.x / cel); var a1 := floori((mx.x - .001) / cel); var b0 := floori(mn.y / cel); var b1 := floori((mx.y - .001) / cel)
-			if a0 == a1 and b0 == b1: _op_grond(o, P, ox, oz, dh); continue
+			if a0 == a1 and b0 == b1: _op_grond(o, P, ox, oz, dh, m == 7); continue
 			for u in range(a0, a1 + 1):      # in stukken, zodat hij de bodem volgt
 				var strook_ := [P] if a0 == a1 else Geometry2D.intersect_polygons(P, PackedVector2Array([Vector2(u * cel, mn.y - 1), Vector2((u + 1) * cel, mn.y - 1), Vector2((u + 1) * cel, mx.y + 1), Vector2(u * cel, mx.y + 1)]))
 				for S1 in strook_:
-					if b0 == b1: _op_grond(o, S1, ox, oz, dh); continue
+					if b0 == b1: _op_grond(o, S1, ox, oz, dh, m == 7); continue
 					var y0 := INF; var y1 := -INF; for v in S1: y0 = minf(y0, v.y); y1 = maxf(y1, v.y)
-					for w in range(floori(y0 / cel), floori((y1 - .001) / cel) + 1): for S2 in Geometry2D.intersect_polygons(S1, PackedVector2Array([Vector2(u * cel - 1, w * cel), Vector2((u + 1) * cel + 1, w * cel), Vector2((u + 1) * cel + 1, (w + 1) * cel), Vector2(u * cel - 1, (w + 1) * cel)])): _op_grond(o, S2, ox, oz, dh)
+					for w in range(floori(y0 / cel), floori((y1 - .001) / cel) + 1): for S2 in Geometry2D.intersect_polygons(S1, PackedVector2Array([Vector2(u * cel - 1, w * cel), Vector2((u + 1) * cel + 1, w * cel), Vector2((u + 1) * cel + 1, (w + 1) * cel), Vector2(u * cel - 1, (w + 1) * cel)])): _op_grond(o, S2, ox, oz, dh, m == 7)
 	for q in nw:
 		var f := func(j: int) -> int: return b.decode_s16(p + (j * nw + q) * 2)
 		var m: int = f.call(0); var ty: int = f.call(1); var a := Vector3(f.call(2) * .01, 0, f.call(3) * .01); var c := Vector3(f.call(4) * .01, 0, f.call(5) * .01); var y0: float = f.call(6) * .01; var y1: float = f.call(7) * .01; var y2: float = f.call(8) * .01; var y3: float = f.call(9) * .01
@@ -218,7 +239,9 @@ func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
 		if ty <= 1:
 			a.y = vloer(a.x + ox, a.z + oz); c.y = vloer(c.x + ox, c.z + oz); var dn := Vector3(0, -.075, 0); o.vier(a, c, c + dn, a + dn, nn, d)
 			if ty == 1: var e := nn * -.13 + Vector3(0, .004, 0); a.y += .004; c.y += .004; o.vier(a, c, c + e, a + e, Vector3.UP, d)
-		elif ty == 2: o.vier(Vector3(a.x, y0, a.z), Vector3(c.x, y1, c.z), Vector3(c.x, y3, c.z), Vector3(a.x, y2, a.z), nn, d)
+		elif ty == 2:
+			var aa := _brug_verschuif(a.x + ox, a.z + oz); var cc := _brug_verschuif(c.x + ox, c.z + oz)
+			o.vier(Vector3(a.x, y0 + aa, a.z), Vector3(c.x, y1 + cc, c.z), Vector3(c.x, y3 + cc, c.z), Vector3(a.x, y2 + aa, a.z), nn, d)
 		else:
 			a.y = (vloer(a.x + ox, a.z + oz) if ty == 3 else y0) - .062; c.y = (vloer(c.x + ox, c.z + oz) if ty == 3 else y1) - .062; var e := nn * y2 * .5; o.vier(a - e, c - e, c + e, a + e, Vector3.UP, d)
 	var g := []; for m in M: if M[m].I.size(): g.append([MAT[m], M[m].klaar()])
@@ -227,14 +250,27 @@ static var proef = null      # de test telt hiermee vlakken die niet te tekenen 
 static func _driehoeken(o: Opp, P: PackedVector2Array, i0: int, onder_: bool) -> void:
 	var t := Geometry2D.triangulate_polygon(P); if t.is_empty() and proef != null: proef.append(P)
 	for j in range(0, t.size(), 3): var om := ((P[t[j + 1]] - P[t[j]]).cross(P[t[j + 2]] - P[t[j]]) > 0.0) != onder_; o.I.append(i0 + t[j]); o.I.append(i0 + (t[j + 1] if om else t[j + 2])); o.I.append(i0 + (t[j + 2] if om else t[j + 1]))
-func _op_grond(o: Opp, P: PackedVector2Array, ox: float, oz: float, dh: float) -> void:
+func _op_grond(o: Opp, P: PackedVector2Array, ox: float, oz: float, dh: float, tegel := false) -> void:
+	if tegel and absf(ox - 1080.0) < 100.0 and absf(oz + 48.0) < 100.0:
+		## Een stuk bestrating van het brughoofd stak dwars door de rijbaan.
+		## Alleen die strook uit de tegelvlakken halen; stoep en landhoofden blijven.
+		var snede := PackedVector2Array()
+		for p in [Vector2(-28, -4.5), Vector2(28, -4.5), Vector2(28, 4.5), Vector2(-28, 4.5)]:
+			snede.append(Vector2(1081.0 + p.x * cos(.609) + p.y * sin(.609) - ox, -48.0 - p.x * sin(.609) + p.y * cos(.609) - oz))
+		for deel in Geometry2D.clip_polygons(P, snede): _op_grond(o, deel, ox, oz, dh)
+		return
 	var i0 := o.V.size()
 	var mid := Vector2.ZERO; var fijn_ := fijn.has(Vector2i(roundi(ox / 60.0) + 100, roundi(oz / 120.0)))
 	if fijn_: for v in P: mid += v / P.size()
 	for v in P:
-		var wx := v.x + ox; var wz := v.y + oz; var y := vloer(wx, wz)
-		if fijn_: var s := v + (mid - v).limit_length(.45); var y2 := land(s.x + ox, s.y + oz); if absf(y2 - y) > .22: y = y2      # vlak naast een muur telt de hoogte aan deze kant ervan
-		o.punt(Vector3(v.x, y + dh, v.y), Vector3((land(wx - 1.0, wz) - land(wx + 1.0, wz)) * .5, 1.0, (land(wx, wz - 1.0) - land(wx, wz + 1.0)) * .5).normalized(), Vector3.RIGHT)
+		var wx := v.x + ox; var wz := v.y + oz; var e := dek(wx, wz); var op_dek := e.x > 0.0 and e.x < 16.0
+		var y := e.y if op_dek else land(wx, wz)
+		if fijn_:
+			var s := v + (mid - v).limit_length(.45); var y2 := vloer(s.x + ox, s.y + oz)
+			if absf(y2 - y) > .22 and (not op_dek or dek(s.x + ox, s.y + oz).x > 0.0): y = y2      # niet door het brugdek heen naar de grond springen
+		var nx := (vloer(wx - 1.0, wz) - vloer(wx + 1.0, wz)) if op_dek else (land(wx - 1.0, wz) - land(wx + 1.0, wz))
+		var nz := (vloer(wx, wz - 1.0) - vloer(wx, wz + 1.0)) if op_dek else (land(wx, wz - 1.0) - land(wx, wz + 1.0))
+		o.punt(Vector3(v.x, y + dh, v.y), Vector3(nx * .5, 1.0, nz * .5).normalized(), Vector3.RIGHT)
 	_driehoeken(o, P, i0, false)
 func _reken_huizen(k: Vector2i, uit: Dictionary, dicht: bool) -> void:
 	## muren met gaten voor de ramen (dicht = van dichtbij), daken, en waar de kozijnen, goten en puien komen
@@ -375,7 +411,14 @@ func _spul(w, k: Vector2i, v: Dictionary) -> void:
 	var o: Dictionary = v.uit.o; var q = w._rng(k, 5); var ox := (k.x - 100) * 60.0; var oz := k.y * 120.0
 	for a in o.get("l", []):
 		if await w._adem(v): return
-		w._lamp(v, _op(a[0], a[1], k), a[3] > .5, a[2])
+		var p := _op(a[0], a[1], k)
+		var b := brug_positie(a[0], a[1])
+		if absf(b.x) < 112.0 and b.y > -7.5 and b.y < -4.0 or absf(b.x) < 112.0 and b.y > 7.0 and b.y < 10.5:
+			## Lantaarns horen naast het pad, niet midden in de rode fiets-/voetstrook.
+			var schuif := -3.0 if b.y < 0.0 else 1.6
+			p.x += sin(.609) * schuif; p.z += cos(.609) * schuif
+			if absf(b.x) > 14.0 and absf(b.x) < 23.0: p.x += cos(.609) * signf(b.x) * 4.0; p.z -= sin(.609) * signf(b.x) * 4.0
+		w._lamp(v, p, a[3] > .5, a[2])
 	var n := 0
 	for a in o.get("b", []):
 		n += 1; if n > 60: break

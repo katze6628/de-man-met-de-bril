@@ -1,7 +1,7 @@
 extends RefCounted
 ## Wat er in het echt ook staat: bankjes, prullenbakken, paaltjes, speeltoestellen, hekken, muurtjes, rails, goten en struiken.
 const X := Vector3.RIGHT; const Y := Vector3.UP; const Z := Vector3.BACK
-const NAMEN := ["bank", "afvalbak", "picknick", "speel", "paaltje", "zuil", "brievenbus", "vlag", "bloembak", "kunst", "container", "stoplicht", "bovenleiding", "fontein", "stijl", "struik", "schoorsteen", "lijst", "muurtje", "hekwerk", "scherm", "rails", "slagboom", "halte"]
+const NAMEN := ["bank", "afvalbak", "picknick", "speel", "paaltje", "zuil", "brievenbus", "vlag", "bloembak", "kunst", "container", "stoplicht", "bovenleiding", "fontein", "stijl", "struik", "schoorsteen", "lijst", "muurtje", "hekwerk", "brughek", "scherm", "rails", "slagboom", "halte"]
 static func bouw(b, n: String, v: int) -> void:
 	match n:
 		"bank":
@@ -55,6 +55,11 @@ static func bouw(b, n: String, v: int) -> void:
 			for y in [.12, 1.0]: b.doos("antraciet", Vector3(.5, y, 0), Vector3(1.0, .035, .035))
 			for i in 8: b.doos("antraciet", Vector3(.0625 + i * .125, .55, 0), Vector3(.014, .95, .014))
 			b.doos("antraciet", Vector3(0, .53, 0), Vector3(.05, 1.08, .05))
+		"brughek":
+			## witte glazen leuning in plaats van de dichte zwarte spijlen op de Stadsbrug
+			b.doos("helder", Vector3(.5, .61, 0), Vector3(.99, .85, .025))
+			for y in [.12, 1.13]: b.doos("wit", Vector3(.5, y, 0), Vector3(1.0, .055, .065))
+			b.doos("wit", Vector3(0, .58, 0), Vector3(.065, 1.16, .075))
 		"scherm": b.doos("hout", Vector3(.5, 1.6, 0), Vector3(1.0, 3.2, .10)); b.doos("betonlicht", Vector3(0, 1.6, 0), Vector3(.12, 3.3, .16))
 		"rails":
 			for s in [-1, 1]: b.doos("staal", Vector3(.5, .14, s * .75), Vector3(1.0, .13, .07))
@@ -77,8 +82,15 @@ static func zet(S, w, k: Vector2i, v: Dictionary, o: Dictionary, q: RandomNumber
 	for a in o.get("pp", []): var p: Vector3 = S._op(a[0], a[1], k); w._mm(v, "stijl", Transform3D(Basis.from_scale(Vector3(1, a[2], 1)), p))
 	for a in o.get("m", []): lijn(S, w, k, v, a, ["muurtje", "hekwerk", "scherm"][int(a[4])], 1.0)
 	for a in o.get("k", []):      # leuning op de brug: op de hoogte van het dek
-		var x := Vector3(a[0] - (k.x - 100) * 60.0, a[4], a[1] - k.y * 120.0); var y := Vector3(a[2] - (k.x - 100) * 60.0, a[5], a[3] - k.y * 120.0); var L := x.distance_to(y); var c := maxi(1, roundi(L)); var d := (y - x) / c
-		for i in c: w._mm(v, "hekwerk", Transform3D(Basis(d, Vector3.UP, d.normalized().cross(Vector3.UP).normalized()), x + d * i))
+		var x := Vector3(a[0] - (k.x - 100) * 60.0, a[4] + S._brug_verschuif(a[0], a[1]), a[1] - k.y * 120.0); var y := Vector3(a[2] - (k.x - 100) * 60.0, a[5] + S._brug_verschuif(a[2], a[3]), a[3] - k.y * 120.0); var L := x.distance_to(y); var c := maxi(1, roundi(L)); var d := (y - x) / c
+		for i in c:
+			var p := x + d * i
+			var b: Vector2 = S.brug_positie(p.x + (k.x - 100) * 60.0, p.z + k.y * 120.0)
+			var op_brug := b.x > -135.0 and b.x < 105.0 and absf(b.y) < 14.0
+			if op_brug:
+				var dek: Vector2 = S.dek(p.x + (k.x - 100) * 60.0, p.z + k.y * 120.0)
+				if dek.x > 0.0 and dek.x < 16.0: p.y = dek.y
+			w._mm(v, "brughek" if op_brug else "hekwerk", Transform3D(Basis(d, Vector3.UP, d.normalized().cross(Vector3.UP).normalized()), p))
 	for a in o.get("r", []): lijn(S, w, k, v, a, "rails", 1.0)
 static func lijn(S, w, k: Vector2i, v: Dictionary, a: Array, n: String, maat: float) -> void:
 	var x: Vector3 = S._op(a[0], a[1], k); var y: Vector3 = S._op(a[2], a[3], k); if a.size() > 5: x.y = a[4]; y.y = a[5]
