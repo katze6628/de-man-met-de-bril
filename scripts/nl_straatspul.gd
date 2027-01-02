@@ -87,9 +87,8 @@ static func zet(S, w, k: Vector2i, v: Dictionary, o: Dictionary, q: RandomNumber
 			var p := x + d * i
 			var b: Vector2 = S.brug_positie(p.x + (k.x - 100) * 60.0, p.z + k.y * 120.0)
 			var op_brug := b.x > -135.0 and b.x < 105.0 and absf(b.y) < 14.0
-			if op_brug:
-				var dek: Vector2 = S.dek(p.x + (k.x - 100) * 60.0, p.z + k.y * 120.0)
-				if dek.x > 0.0 and dek.x < 16.0: p.y = dek.y
+			var dek: Vector2 = S.dek(p.x + (k.x - 100) * 60.0, p.z + k.y * 120.0)
+			if dek.x > 0.0: p.y = dek.y
 			w._mm(v, "brughek" if op_brug else "hekwerk", Transform3D(Basis(d, Vector3.UP, d.normalized().cross(Vector3.UP).normalized()), p))
 	for a in o.get("r", []): lijn(S, w, k, v, a, "rails", 1.0)
 static func lijn(S, w, k: Vector2i, v: Dictionary, a: Array, n: String, maat: float) -> void:

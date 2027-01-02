@@ -57,7 +57,8 @@ func _kleur(i: int) -> void:
 func _bouw(i: int) -> void:
 	var n := Node3D.new(); n.name = "vri%d" % i; g.add_child(n); var o := Vector3(K[i].p.x, 0, K[i].p.y); n.position = o; var b = Bw.Bouw.new(); var kast := Inb._m("sl_kast", Color(.016, .018, .020), .5); var paal := Inb._m("sl_paal", Color(.34, .35, .36), .45); var geel := Inb._m("sl_geel", Color(.62, .42, .02), .5); var rand := Inb._m("sl_rand", Color(.72, .72, .70), .5); var L: Array = []
 	for l in K[i].L:
-		var p := Vector3(l[0] + 6000.0, 0, l[1]); p.y = Wereld.hoogte(p); var q := p - o; var B_ := Basis(Vector3.UP, float(l[2])); var auto: bool = int(l[3]) == 1; var h := 3.75 if auto else 2.45
+		var plek: Vector2 = Wereld.Kaartdata.brug_signaal_plek(l[0], l[1])
+		var p := Vector3(plek.x + 6000.0, 0, plek.y); p.y = Wereld.hoogte(p); var q := p - o; var B_ := Basis(Vector3.UP, float(l[2])); var auto: bool = int(l[3]) == 1; var h := 3.75 if auto else 2.45
 		# l[2]: de lampen kijken naar +z van deze basis, naar wie eraan komt
 		b.rond(paal, q, q + Vector3(0, h + .1, 0), .062, .055, 12); b.rond(kast, q, q + Vector3(0, .22, 0), .11, .10, 12)
 		for k in 2 if auto else 1:
@@ -66,7 +67,7 @@ func _bouw(i: int) -> void:
 			for z in 3: var e := c + Vector3(0, (1 - z) * m * 2.6, 0) + B_ * Vector3(0, 0, .083); L.append(Transform3D(B_.scaled(Vector3.ONE * m * 2.1), e)); b.doos(kast, e + Vector3(0, m * 1.12, 0) + B_ * Vector3(0, 0, m * .8), Vector3(m * 2.2, .012, m * 1.8), B_ * Basis(Vector3.RIGHT, .18))
 		if not auto: b.doos(geel, q + Vector3(0, 1.12, 0) + B_ * Vector3(0, 0, .09), Vector3(.10, .19, .08), B_); b.rond("rood", q + Vector3(0, 1.12, 0) + B_ * Vector3(0, 0, .13), q + Vector3(0, 1.12, 0) + B_ * Vector3(0, 0, .145), .026, .024, 10)
 	if K[i].flits:      # een grijze paal die niets zegt
-		var l: Array = K[i].L[0]; var B_ := Basis(Vector3.UP, float(l[2])); var p := Vector3(l[0] + 6000.0, 0, l[1]) + B_ * Vector3(-1.3, 0, 1.5); p.y = Wereld.hoogte(p); var q := p - o; b.rond(paal, q, q + Vector3(0, 2.6, 0), .10, .10, 14); b.doos(paal, q + Vector3(0, 2.95, 0), Vector3(.42, .72, .42), B_); b.doos("glas", q + Vector3(0, 3.02, 0) + B_ * Vector3(0, 0, .215), Vector3(.30, .26, .01), B_)
+		var l: Array = K[i].L[0]; var B_ := Basis(Vector3.UP, float(l[2])); var p := Vector3(l[0] + 6000.0, 0, l[1]) + B_ * Vector3(-1.3, 0, 1.5); var plek: Vector2 = Wereld.Kaartdata.brug_signaal_plek(p.x - 6000.0, p.z); p.x = plek.x + 6000.0; p.z = plek.y; p.y = Wereld.hoogte(p); var q := p - o; b.rond(paal, q, q + Vector3(0, 2.6, 0), .10, .10, 14); b.doos(paal, q + Vector3(0, 2.95, 0), Vector3(.42, .72, .42), B_); b.doos("glas", q + Vector3(0, 3.02, 0) + B_ * Vector3(0, 0, .215), Vector3(.30, .26, .01), B_)
 	var x := MeshInstance3D.new(); x.mesh = b.klaar(); x.visibility_range_end = 340.0; n.add_child(x)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; var qm := QuadMesh.new(); qm.size = Vector2.ONE; var sm := ShaderMaterial.new(); sm.shader = S; qm.material = sm; mm.mesh = qm; mm.instance_count = L.size(); for k in L.size(): mm.set_instance_transform(k, L[k]); mm.set_instance_color(k, Color.BLACK)
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(mi); beeld[i] = {"n": n, "m": mm, "s": -1}

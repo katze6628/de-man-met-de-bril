@@ -5,6 +5,25 @@ extends RefCounted
 const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/kaart/stad.res.dat"; const SNIJ := 2330.0; const OX := 6000.0;
 const GRENS_X := 3870.0; const KN := 100000
 const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade", "zand", "grind", "kunststof", "hout"]
+const BRUG_C := 0.8202204754; const BRUG_S := 0.5720475258
+const BRUG_T0 := -147.7; const BRUG_T1 := 85.2
+# [t, stoep|fietspad zuid, fietspad|weg, weg|fietspad, fietspad|stoep noord]; buitenranden zijn de leuninglijnen
+const BRUG_BANDEN := [
+	[-146.0, -5.4, -1.6, 6.0, 9.2], [-130.0, -5.4, -1.55, 6.0, 9.2], [-100.0, -5.4, -1.7, 5.6, 9.25],
+	[-60.0, -6.05, -2.2, 5.4, 8.55], [-20.0, -6.3, -2.7, 4.7, 8.3], [0.0, -6.35, -2.8, 4.35, 8.25],
+	[20.0, -6.7, -3.2, 3.95, 7.7], [40.0, -6.8, -3.1, 4.05, 7.85], [60.0, -7.05, -3.2, 3.75, 7.45],
+	[70.0, -7.25, -3.6, 3.7, 7.3], [78.0, -7.5, -4.0, 3.25, 6.75], [83.5, -7.5, -4.0, 3.25, 6.75],
+]
+# [t, hoogte wegdek] zonder de AHN-bult op het hefgedeelte
+const BRUG_PROFIEL := [
+	[-150.0, 3.50], [-147.5, 3.58], [-140.0, 3.98], [-130.0, 4.35], [-120.0, 4.70], [-100.0, 5.29],
+	[-80.0, 5.89], [-60.0, 6.49], [-40.0, 7.02], [-30.0, 7.22], [-20.0, 7.26], [-10.0, 7.25],
+	[0.0, 7.22], [10.0, 7.15], [20.0, 6.95], [30.0, 6.38], [40.0, 6.02], [50.0, 5.69], [60.0, 5.36],
+	[65.0, 5.18], [70.0, 4.97], [75.0, 4.77], [78.0, 4.65], [80.0, 4.56], [83.5, 4.42], [85.0, 4.37],
+]
+# gemeten oeverbestrating bij t = BRUG_T0 en BRUG_T1 voor d = -12..14 in stappen van 1 m
+const BRUG_SW := [3.40, 3.43, 3.45, 3.47, 3.52, 3.53, 3.54, 3.56, 3.49, 3.53, 3.58, 3.62, 3.62, 3.60, 3.58, 3.61, 3.57, 3.59, 3.58, 3.63, 3.60, 3.57, 3.59, 3.59, 3.53, 3.49, 3.52]
+const BRUG_SO := [4.30, 4.37, 4.41, 4.36, 4.36, 4.36, 4.38, 4.36, 4.38, 4.39, 4.38, 4.36, 4.37, 4.38, 4.39, 4.39, 4.38, 4.37, 4.33, 4.35, 4.35, 4.38, 4.26, 4.10, 3.65, 3.42, 3.20]
 static func _over(q: PackedVector2Array) -> bool:
 	for p in q: if p.y > SNIJ: return true
 	return false
@@ -72,92 +91,107 @@ static func _cel(k: Vector2i, x: float, z: float) -> int: return clampi(int((z -
 func ruw(x: float, z: float) -> int:
 	## de kaartcode: 0 plein, 1 rijweg, 2 water, 3 fietspad, 4 stoep, 5 gras, 6 gebouw, 7 struiken, 8 riet. Bruggen over water tellen als wat erop ligt
 	var v := _va(x, z); var k := Vector2i(roundi(x / 60.0) + 100, roundi(z / 120.0)); var c := _cel(k, x, z)
-	if v.d.size(): var e: int = v.d[c]; if e > 0 and e < 16: return 0 if e == 9 else e
 	if _brug_buurt(x, z):
-		var brug := dek(x, z)
-		if brug.x > 0.0 and brug.x < 16.0: return int(brug.x)
+		var brug := _brug_model(x, z)
+		if brug.x > 0.0: return int(brug.x) & 15
+	if v.d.size(): var e: int = v.d[c]; if e > 0 and e < 16: return 0 if e == 9 else e
 	return v.een if v.r.is_empty() else v.r[c]
 func onder(x: float, z: float) -> int:
 	## 0 plein, 1 rijweg, 2 water, 4 stoep, 5 gras
 	var c := ruw(x, z); return c if c < 6 else 5 if c > 6 else 0
 func vloer(x: float, z: float) -> float:
 	## de hoogte van wat je betreedt: het dek van een brug, of anders de grond
-	var e := dek(x, z); return e.y if e.x > 0.0 and e.x < 16.0 else land(x, z)
+	var e := dek(x, z); return e.y if e.x > 0.0 and (e.x < 16.0 or _brug_buurt(x, z) and _brug_model(x, z).x > 0.0) else land(x, z)
 func dek(x: float, z: float) -> Vector2:
+	if _brug_buurt(x, z):
+		var m := _brug_model(x, z)
+		if m.x > 0.0: return m
 	var e := _dek_raw(x, z)
 	if e.x > 0.0: e.y += _brug_verschuif(x, z)
-	elif _brug_buurt(x, z):
-		e = _brug_naad(x, z)
-		if e.x == 0.0: e = _brug_aanloop(x, z)
 	return e
 static func _brug_buurt(x: float, z: float) -> bool: return x > 950.0 and x < 1160.0 and z > -110.0 and z < 50.0
 static func brug_positie(x: float, z: float) -> Vector2:
 	var dx := x - 1081.0; var dz := z + 48.0
-	return Vector2(dx * cos(.609) - dz * sin(.609), dx * sin(.609) + dz * cos(.609))
+	return Vector2(dx * BRUG_C - dz * BRUG_S, dx * BRUG_S + dz * BRUG_C)
+static func _brug_punt(t: float, d: float) -> Vector2:
+	return Vector2(1081.0 + t * BRUG_C + d * BRUG_S, -48.0 - t * BRUG_S + d * BRUG_C)
+static func _hermite(t: float, rijen: Array, kol: int) -> float:
+	if t <= rijen[0][0]: return float(rijen[0][kol])
+	var n: int = rijen.size()
+	if t >= rijen[n - 1][0]: return float(rijen[n - 1][kol])
+	var i := 0
+	while i < n - 2 and t > float(rijen[i + 1][0]): i += 1
+	var t0: float = rijen[i][0]; var t1: float = rijen[i + 1][0]; var h := t1 - t0
+	var y0: float = rijen[i][kol]; var y1: float = rijen[i + 1][kol]
+	var ta: float = rijen[maxi(0, i - 1)][0]; var ya: float = rijen[maxi(0, i - 1)][kol]
+	var tb: float = rijen[mini(n - 1, i + 2)][0]; var yb: float = rijen[mini(n - 1, i + 2)][kol]
+	var m0 := (y1 - ya) / (t1 - ta) if t1 != ta else 0.0
+	var m1 := (yb - y0) / (tb - t0) if tb != t0 else 0.0
+	var u := (t - t0) / h; var u2 := u * u; var u3 := u2 * u
+	return (2.0 * u3 - 3.0 * u2 + 1.0) * y0 + (u3 - 2.0 * u2 + u) * h * m0 + (-2.0 * u3 + 3.0 * u2) * y1 + (u3 - u2) * h * m1
+static func _brug_banden(t: float) -> PackedFloat32Array:
+	## Zes dwarsgrenzen: buitenleuning zuid, stoep/fietspad, fietspad/weg, weg/fietspad, fietspad/stoep, buitenleuning noord.
+	var tc := clampf(t, BRUG_T0, BRUG_T1)
+	var b1 := _hermite(tc, BRUG_BANDEN, 1); var b2 := _hermite(tc, BRUG_BANDEN, 2)
+	var b3 := _hermite(tc, BRUG_BANDEN, 3); var b4 := _hermite(tc, BRUG_BANDEN, 4)
+	return PackedFloat32Array([-9.0 - .0106 * tc, b1, b2, b3, b4, 11.03 - .0108 * tc])
+static func _oeverlijn(d: float, waarden: Array) -> float:
+	var u := clampf(d + 12.0, 0.0, 25.999); var i := int(u)
+	return lerpf(float(waarden[i]), float(waarden[i + 1]), u - i)
+func _brug_hoogte(t: float, d: float) -> float:
+	## Een enkele doorlopende hoogte voor alle vijf de stroken op dezelfde plek van de brug.
+	if t <= BRUG_T0: return _oeverlijn(d, BRUG_SW)
+	if t >= BRUG_T1: return _oeverlijn(d, BRUG_SO)
+	var y := _hermite(t, BRUG_PROFIEL, 1)
+	var ww := 1.0 - smoothstep(BRUG_T0, BRUG_T0 + 10.0, t)
+	if ww > 0.0: y = lerpf(y, _oeverlijn(d, BRUG_SW), ww)
+	var wo := smoothstep(BRUG_T1 - 11.0, BRUG_T1, t)
+	if wo > 0.0: y = lerpf(y, _oeverlijn(d, BRUG_SO), wo)
+	return y
+func _brug_teken_hoogte(t: float, d: float) -> float:
+	if t < BRUG_T0: return _brug_hoogte(BRUG_T0, d) - .02 * clampf((BRUG_T0 - t) / .35, 0.0, 1.0)
+	if t > BRUG_T1: return _brug_hoogte(BRUG_T1, d) - .02 * clampf((t - BRUG_T1) / .35, 0.0, 1.0)
+	return _brug_hoogte(t, d)
+func _brug_strook(t: float, d: float, banden: PackedFloat32Array) -> int:
+	if t < BRUG_T0 or t > BRUG_T1 or d < banden[0] or d > banden[5]: return -1
+	for j in 4:
+		if d < banden[j + 1]: return j
+	return 4
+func _brug_model(x: float, z: float) -> Vector2:
+	## (code, hoogte) van het herbouwde brugdek; code 0 buiten het dek. +16 waar er een weg of pad onderdoor loopt.
+	var p := brug_positie(x, z)
+	var banden := _brug_banden(p.x)
+	var strook := _brug_strook(p.x, p.y, banden)
+	if strook < 0: return Vector2.ZERO
+	var code: int = [4, 3, 1, 3, 4][strook]
+	if _dek_raw(x, z).x >= 16.0: code += 16
+	return Vector2(code, _brug_hoogte(p.x, p.y))
 static func brug_lamp_plek(x: float, z: float) -> Vector2:
-	## Plaats bruglantaarns aan de buitenleuning, buiten de vrije loopstrook.
+	## Plaats bruglantaarns strak tegen de buitenleuning, niet op voetpad of fietspad.
 	var p := brug_positie(x, z)
-	if p.x < -146.0 or p.x > 76.0: return Vector2(x, z)
-	var rand := -8.7 - .9 * clampf((p.x - 15.0) / 63.0, 0.0, 1.0) if p.y < 0.0 else 12.5 - 1.5 * clampf((p.x + 140.0) / 155.0, 0.0, 1.0) - 2.95 * clampf((p.x - 15.0) / 63.0, 0.0, 1.0)
-	var doel := rand + .15 if p.y < 0.0 else rand - .15
-	if p.y < -12.0 or p.y > 14.0 or (p.y < 0.0 and p.y <= doel) or (p.y >= 0.0 and p.y >= doel): return Vector2(x, z)
-	if absf(absf(p.x) - 18.0) < 3.0: p.x += 4.0 * signf(p.x)      # niet vóór de torendoorgang
-	if p.x < -138.0: p.x = -137.0      # bij het brughoofd op het dek, niet in het water
-	p.x += clampf(absf(p.y - doel) * .4, 0.0, 2.0)
-	return Vector2(1081.0 + p.x * cos(.609) + doel * sin(.609), -48.0 - p.x * sin(.609) + doel * cos(.609))
-func _brug_naad(x: float, z: float) -> Vector2:
-	## Alleen de echte lege naad tussen het fietspad en het voetpad dichtmaken.
+	if p.x < BRUG_T0 or p.x > BRUG_T1 - 1.0: return Vector2(x, z)
+	var zuid := p.y > -12.5 and p.y < -1.0
+	var noord := p.y > 5.0 and p.y < 13.5
+	if not (zuid or noord): return Vector2(x, z)
+	if absf(absf(p.x) - 18.0) < 3.5: p.x = -14.0 if p.x < 0.0 else 14.0
+	var banden := _brug_banden(p.x)
+	return _brug_punt(p.x, banden[0] + .25 if zuid else banden[5] - .25)
+static func brug_signaal_plek(x: float, z: float) -> Vector2:
+	## Verkeerslichtpalen op de aanlopen staan op de buitenrand van de stoep, niet op het fietspad.
 	var p := brug_positie(x, z)
-	if p.x < -145.0 or p.x > 78.0 or not (p.y > -9.0 and p.y < -5.0 or p.y > 6.0 and p.y < 10.0): return Vector2.ZERO
-	var richting := -1.0 if p.y > 0.0 else 1.0
-	var fiets := Vector2.ZERO; var voet := Vector2.ZERO; var df := 0.0; var dv := 0.0
-	for i in range(1, 11):
-		var afstand := i * .25
-		if fiets.x == 0.0:
-			var px := x + richting * afstand * sin(.609); var pz := z + richting * afstand * cos(.609)
-			var e := _dek_raw(px, pz)
-			if int(e.x) & 15 == 3: fiets = e; fiets.y += _brug_verschuif(px, pz); df = afstand
-			elif e.x > 0.0: break
-		if voet.x == 0.0:
-			var px := x - richting * afstand * sin(.609); var pz := z - richting * afstand * cos(.609)
-			var e := _dek_raw(px, pz)
-			if int(e.x) & 15 == 4: voet = e; voet.y += _brug_verschuif(px, pz); dv = afstand
-			elif e.x > 0.0: break
-		if fiets.x > 0.0 and voet.x > 0.0: return Vector2(3 if df < dv else 4, lerpf(fiets.y, voet.y, df / (df + dv)))
-	return Vector2.ZERO
-func _brug_aanloop(x: float, z: float) -> Vector2:
-	## De laatste meters stoep bij beide oevers zijn in de bron als water getekend.
-	var p := brug_positie(x, z)
-	if p.x >= -145.0 and p.x <= -134.0 and (p.y > -8.0 and p.y < -7.0 or p.y > 9.8 and p.y < 11.2):
-		return Vector2(4, lerpf(3.7, 4.02, (p.x + 145.0) / 11.0))
-	if p.x >= 77.5 and p.x <= 83.0 and (p.y > -10.0 and p.y < -8.0 or p.y > 8.0 and p.y < 9.8):
-		var bx := 1081.0 + 83.0 * cos(.609) + p.y * sin(.609)
-		var bz := -48.0 - 83.0 * sin(.609) + p.y * cos(.609)
-		return Vector2(4, lerpf(4.58, land(bx, bz) - .07, (p.x - 77.5) / 5.5))
-	return Vector2.ZERO
+	if p.x < BRUG_T0 or p.x > BRUG_T1 - 1.0: return Vector2(x, z)
+	var banden := _brug_banden(p.x)
+	if p.y < banden[2] and p.y > banden[0] - 3.0: return _brug_punt(p.x, banden[0] + .85)
+	if p.y > banden[3] and p.y < banden[5] + 3.0: return _brug_punt(p.x, banden[5] - .85)
+	return Vector2(x, z)
 func _brug_verschuif(x: float, z: float) -> float:
+	## Buiten het herbouwde model alleen de zijkanten van de brug (ty == 2) op dekhoogte houden.
 	var p := brug_positie(x, z)
-	if p.x < -145.0 or p.x > 80.0 or absf(p.y) > 12.0: return 0.0
+	if p.x < BRUG_T0 - 1.0 or p.x > BRUG_T1 + 1.0 or absf(p.y) > 14.0: return 0.0
 	var echt := _dek_raw(x, z)
 	if echt.x == 0.0: return 0.0
-	var midden := _dek_raw(1081.0 + p.x * cos(.609), -48.0 - p.x * sin(.609))
-	if midden.x == 0.0: midden = Vector2(17, land(1081.0 + p.x * cos(.609), -48.0 - p.x * sin(.609)))
-	var vlak := 1.0 - smoothstep(18.0, 30.0, absf(p.x))
-	var gelijk := smoothstep(-140.0, -117.0, p.x) * (1.0 - smoothstep(58.0, 78.0, p.x))
-	var stadskop := -.27 * smoothstep(73.0, 79.0, p.x) * (1.0 - smoothstep(3.0, 5.0, absf(p.y)))
-	var correct := (midden.y - echt.y) * gelijk + (7.15 - midden.y) * vlak * gelijk + stadskop
-	if int(echt.x) & 15 == 4 and absf(p.y) > 6.0:
-		## De ruwe voetpaden dalen bij de landhoofden onder het straatniveau.
-		## Laat ze geleidelijk op de bestrating aan beide oevers aansluiten.
-		var gewicht := 0.0; var doel := 0.0
-		if p.x < -124.0:
-			gewicht = 1.0 - smoothstep(-132.0, -124.0, p.x)
-			doel = lerpf(3.85, 4.25, clampf((p.x + 140.0) / 14.0, 0.0, 1.0))
-		elif p.x > 55.0:
-			gewicht = smoothstep(55.0, 67.0, p.x)
-			doel = lerpf(5.15, 4.5, clampf((p.x - 55.0) / 25.0, 0.0, 1.0))
-		correct += (doel - echt.y - correct) * gewicht
-	return correct
+	var banden := _brug_banden(p.x)
+	return _brug_hoogte(clampf(p.x, BRUG_T0, BRUG_T1), clampf(p.y, banden[0], banden[5])) - echt.y
 func _dek_raw(x: float, z: float) -> Vector2:
 	## ligt hier een brug of viaduct: (code, hoogte), code 0 als er niets is, plus 16 als er iets onderdoor gaat
 	var v := _va(x, z); if v.d.is_empty(): return Vector2.ZERO
@@ -176,7 +210,9 @@ static func h(p: Vector3) -> float:
 	var e: Vector2 = b.dek(x, p.z) if v.d.size() or _brug_buurt(x, p.z) else Vector2.ZERO
 	if e.x > 0.0:
 		var g := int(e.x)
-		if g < 16 or p.y > e.y - 1.6: return e.y - (.07 if g & 15 == 1 else 0.0)
+		if g < 16 or p.y > e.y - 1.6:
+			if _brug_buurt(x, p.z) and b._brug_model(x, p.z).x > 0.0: return e.y
+			return e.y - (.07 if g & 15 == 1 else 0.0)
 	var o: int = v.een if v.r.is_empty() else v.r[c]
 	if o == 2: return v.peil - .7
 	return b.land(x, p.z) - (.07 if o == 1 else 0.0)
@@ -282,7 +318,6 @@ func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
 					sy += b.decode_s16(py); py += 2
 					var y := sy * .01
 					if y > 3.0: y += _brug_verschuif(x + ox, z + oz)
-					if ty == 1 and m in [0, 6, 7]: y = _brug_boven(x + ox, z + oz, y)
 					o.punt(Vector3(x, y, z), Vector3.UP if ty == 1 else Vector3.DOWN, X)
 			if ty: _driehoeken(o, P, i0, ty == 2); continue
 			var mn := P[0]; var mx := P[0]; for v in P: mn = mn.min(v); mx = mx.max(v)
@@ -297,6 +332,10 @@ func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
 	for q in nw:
 		var f := func(j: int) -> int: return b.decode_s16(p + (j * nw + q) * 2)
 		var m: int = f.call(0); var ty: int = f.call(1); var a := Vector3(f.call(2) * .01, 0, f.call(3) * .01); var c := Vector3(f.call(4) * .01, 0, f.call(5) * .01); var y0: float = f.call(6) * .01; var y1: float = f.call(7) * .01; var y2: float = f.call(8) * .01; var y3: float = f.call(9) * .01
+		var midden_x := a.x + ox + (c.x - a.x) * .5; var midden_z := a.z + oz + (c.z - a.z) * .5
+		if _brug_buurt(midden_x, midden_z) and _brug_model(midden_x, midden_z).x > 0.0:
+			var dx := c.x - a.x; var dz := c.z - a.z
+			if ty != 1 or absf(dx * BRUG_S + dz * BRUG_C) > .25 * sqrt(dx * dx + dz * dz): continue
 		if not M.has(m): M[m] = Opp.new()
 		var o: Opp = M[m]; var d := (c - a).normalized(); var nn := Vector3(-d.z, 0, d.x)
 		if ty <= 1:
@@ -307,86 +346,88 @@ func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
 			o.vier(Vector3(a.x, y0 + aa, a.z), Vector3(c.x, y1 + cc, c.z), Vector3(c.x, y3 + cc, c.z), Vector3(a.x, y2 + aa, a.z), nn, d)
 		else:
 			a.y = (vloer(a.x + ox, a.z + oz) if ty == 3 else y0) - .062; c.y = (vloer(c.x + ox, c.z + oz) if ty == 3 else y1) - .062; var e := nn * y2 * .5; o.vier(a - e, c - e, c + e, a + e, Vector3.UP, d)
-	_brug_naden(ox, oz, M)
-	_brug_koppen(ox, oz, M)
+	_brug_vlak_vervangen(ox, oz, M)
 	var g := []; for m in M: if M[m].I.size(): g.append([MAT[m], M[m].klaar()])
 	uit["grond"] = g
-func _brug_koppen(ox: float, oz: float, M: Dictionary) -> void:
-	## Smalle overgangen tussen weg/voetpad en de bestrating op beide oevers.
-	## De rode fietspaden blijven hun eigen oppervlak houden.
-	if ox + 30.0 < 953.0 or ox - 30.0 > 1158.0 or oz + 60.0 < -108.0 or oz - 60.0 > 48.0: return
+func _brug_masker(ox: float, oz: float) -> PackedVector2Array:
+	var P := PackedVector2Array()
+	var n := int(ceili((BRUG_T1 - BRUG_T0) / 2.0))
+	for i in n + 1:
+		var t := lerpf(BRUG_T0, BRUG_T1, float(i) / n)
+		P.append(_brug_punt(t, _brug_banden(t)[0]) - Vector2(ox, oz))
+	for i in range(n, -1, -1):
+		var t := lerpf(BRUG_T0, BRUG_T1, float(i) / n)
+		P.append(_brug_punt(t, _brug_banden(t)[5]) - Vector2(ox, oz))
+	return P
+func _brug_vlak_vervangen(ox: float, oz: float, M: Dictionary) -> void:
+	## Vervang alle overlappende bronvlakken op het brugdek door één doorlopende mesh.
+	if ox + 30.0 < 940.0 or ox - 30.0 > 1170.0 or oz + 60.0 < -115.0 or oz - 60.0 > 55.0: return
+	var masker := _brug_masker(ox, oz)
+	var mn := Vector2(INF, INF); var mx := Vector2(-INF, -INF)
+	for v in masker: mn = mn.min(v); mx = mx.max(v)
+	for mat in M.keys():
+		if mat == 11: continue      # rivierwater blijft onder de brug zichtbaar
+		var o: Opp = M[mat]; var oud := o.I; o.I = PackedInt32Array()
+		for i in range(0, oud.size(), 3):
+			var a: Vector3 = o.V[oud[i]]; var b: Vector3 = o.V[oud[i + 1]]; var c: Vector3 = o.V[oud[i + 2]]
+			var tmn := Vector2(minf(a.x, minf(b.x, c.x)), minf(a.z, minf(b.z, c.z)))
+			var tmx := Vector2(maxf(a.x, maxf(b.x, c.x)), maxf(a.z, maxf(b.z, c.z)))
+			if tmx.x < mn.x or tmn.x > mx.x or tmx.y < mn.y or tmn.y > mx.y:
+				o.I.append_array([oud[i], oud[i + 1], oud[i + 2]])
+				continue
+			var m := (a + b + c) / 3.0
+			var bp := brug_positie(m.x + ox, m.z + oz)
+			if maxf(a.y, maxf(b.y, c.y)) < _brug_hoogte(bp.x, bp.y) - 1.4:
+				o.I.append_array([oud[i], oud[i + 1], oud[i + 2]])
+				continue      # weg of kade ver onder het brugdek
+			var P := PackedVector2Array([Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z)])
+			var delen: Array = Geometry2D.clip_polygons(P, masker)
+			if delen.size() == 1 and delen[0].size() == 3 and delen[0][0].distance_to(P[0]) < .0001 and delen[0][1].distance_to(P[1]) < .0001 and delen[0][2].distance_to(P[2]) < .0001:
+				o.I.append_array([oud[i], oud[i + 1], oud[i + 2]])
+				continue
+			var ab := P[1] - P[0]; var ac := P[2] - P[0]; var det := ab.cross(ac)
+			if absf(det) < .00001: continue
+			var nrm: Vector3 = (o.N[oud[i]] + o.N[oud[i + 1]] + o.N[oud[i + 2]]).normalized()
+			for deel in delen:
+				var i0 := o.V.size()
+				for v in deel:
+					var q: Vector2 = v - P[0]
+					var f := q.cross(ac) / det; var g := ab.cross(q) / det
+					o.punt(Vector3(v.x, a.y * (1.0 - f - g) + b.y * f + c.y * g, v.y), nrm, Vector3.RIGHT)
+				_driehoeken(o, deel, i0, false)
 	var vak := PackedVector2Array([Vector2(-30, -60), Vector2(30, -60), Vector2(30, 60), Vector2(-30, 60)])
-	for kop in [[-142.0, -138.0, -1.3, 5.3], [-145.0, -134.0, -8.0, -7.0], [-145.0, -134.0, 9.8, 11.2], [77.5, 82.5, -3.3, 3.3], [77.5, 83.0, -10.0, -8.0], [77.5, 83.0, 8.0, 9.8]]:
-		var t0: float = kop[0]; var t1: float = kop[1]
-		for i in range(ceili((t1 - t0) * 2.0)):
-			var a := t0 + i * .5; var b := a + .5
-			for j in 7:
-				var d0: float = lerpf(kop[2], kop[3], j / 7.0)
-				var d1: float = lerpf(kop[2], kop[3], (j + 1) / 7.0)
-				var q := PackedVector2Array()
-				for v in [Vector2(a, d0), Vector2(b, d0), Vector2(b, d1), Vector2(a, d1)]:
-					q.append(Vector2(1081.0 + v.x * cos(.609) + v.y * sin(.609) - ox, -48.0 - v.x * sin(.609) + v.y * cos(.609) - oz))
-				if not M.has(0): M[0] = Opp.new()
-				var o: Opp = M[0]
-				for deel in Geometry2D.intersect_polygons(q, vak):
-					var i0 := o.V.size()
-					for v in deel:
-						var wx := v.x + ox; var wz := v.y + oz; var p := brug_positie(wx, wz)
-						var eind := t1 if t0 < 0.0 else t0
-						var bx := 1081.0 + eind * cos(.609) + p.y * sin(.609)
-						var bz := -48.0 - eind * sin(.609) + p.y * cos(.609)
-						var binnen := dek(bx, bz).y
-						var buiten_t := t0 if t0 < 0.0 else t1
-						var lx := 1081.0 + buiten_t * cos(.609) + p.y * sin(.609)
-						var lz := -48.0 - buiten_t * sin(.609) + p.y * cos(.609)
-						var buiten := land(lx, lz) - .07
-						if t0 == -145.0: buiten = 3.7
-						if t0 == -145.0 and binnen == 0.0: binnen = 4.02
-						var f := clampf((p.x - t0) / (t1 - t0), 0.0, 1.0)
-						var y := lerpf(binnen, buiten, f) if t0 > 0.0 else lerpf(buiten, binnen, f)
-						o.punt(Vector3(v.x, y + .03, v.y), Vector3.UP, Vector3.RIGHT)
-					_driehoeken(o, deel, i0, false)
-func _brug_naden(ox: float, oz: float, M: Dictionary) -> void:
-	## De dekpolygonen laten open stroken tussen rood fietspad en voetpad.
-	## Alleen lege halve-metercellen invullen, niet het hele brughoofd overtekenen.
-	if ox + 30.0 < 953.0 or ox - 30.0 > 1158.0 or oz + 60.0 < -108.0 or oz - 60.0 > 48.0: return
-	var vak := PackedVector2Array([Vector2(-30, -60), Vector2(30, -60), Vector2(30, 60), Vector2(-30, 60)])
-	for ti in range(-290, 156):
-		var t := ti * .5
-		for kant in [-1, 1]:
-			for i in 24:
-				var d := (-9.0 if kant < 0 else 6.0) + (i + .5) * .25
-				var midden := Vector2(1081.0 + (t + .25) * cos(.609) + d * sin(.609), -48.0 - (t + .25) * sin(.609) + d * cos(.609))
-				if absf(midden.x - ox) > 32.0 or absf(midden.y - oz) > 62.0 or _dek_raw(midden.x, midden.y).x != 0.0: continue
-				var naad := _brug_naad(midden.x, midden.y)
-				if naad.x == 0.0: continue
-				var P := PackedVector2Array()
-				for a in [Vector2(t, d - .125), Vector2(t + .5, d - .125), Vector2(t + .5, d + .125), Vector2(t, d + .125)]:
-					P.append(Vector2(1081.0 + a.x * cos(.609) + a.y * sin(.609) - ox, -48.0 - a.x * sin(.609) + a.y * cos(.609) - oz))
-				var mat := 6 if naad.x == 3.0 else 7
-				if not M.has(mat): M[mat] = Opp.new()
-				var o: Opp = M[mat]
-				for deel in Geometry2D.intersect_polygons(P, vak):
-					var i0 := o.V.size()
-					for v in deel:
-						var e := dek(v.x + ox, v.y + oz)
-						o.punt(Vector3(v.x, (e.y if e.x > 0.0 else naad.y) + .025, v.y), Vector3.UP, Vector3.RIGHT)
-					_driehoeken(o, deel, i0, false)
-func _brug_boven(x: float, z: float, y: float) -> float:
-	## De ruwe asfalt-/fietspadpolygonen hebben bij het hefdeel ook uitschietende
-	## randpunten; laat hun zichtbare bovenkant hetzelfde dek als de botsing volgen.
-	var p := brug_positie(x, z)
-	if absf(p.y) > 12.0 or (absf(p.x) > 31.0 and not (absf(p.y) > 6.0 and (p.x < -124.0 or p.x > 55.0) and p.x > -146.0 and p.x < 81.0)): return y
-	var e := dek(x, z)
-	if e.x > 0.0: return e.y
-	for i in 8:
-		var d := absf(p.y) - (i + 1) * .25
-		if d < 0.0: break
-		var bx := 1081.0 + p.x * cos(.609) + signf(p.y) * d * sin(.609)
-		var bz := -48.0 - p.x * sin(.609) + signf(p.y) * d * cos(.609)
-		e = dek(bx, bz)
-		if int(e.x) & 15 in [3, 4]: return e.y
-	return y
+	var mats := [7, 6, 0, 6, 7]
+	## Vanaf de knipgrens loopt het vlak 35 cm onder de oeverbestrating door, zodat er geen naad spleet kan openen.
+	var punten := PackedFloat32Array([BRUG_T0 - .35, BRUG_T0 - .1])
+	var stuks := int(ceili((BRUG_T1 - BRUG_T0) / .5))
+	for i in stuks + 1: punten.append(BRUG_T0 + (BRUG_T1 - BRUG_T0) * i / stuks)
+	punten.append(BRUG_T1 + .1); punten.append(BRUG_T1 + .35)
+	for i in punten.size() - 1:
+		var ta := punten[i]; var tb := punten[i + 1]
+		var ba := _brug_banden(ta); var bb := _brug_banden(tb)
+		for j in 5:
+			var mat: int = mats[j]
+			if not M.has(mat): M[mat] = Opp.new()
+			var o: Opp = M[mat]
+			var q := PackedVector2Array()
+			for v in [Vector2(ta, ba[j]), Vector2(tb, bb[j]), Vector2(tb, bb[j + 1]), Vector2(ta, ba[j + 1])]:
+				q.append(_brug_punt(v.x, v.y) - Vector2(ox, oz))
+			for deel in Geometry2D.intersect_polygons(q, vak):
+				var i0 := o.V.size()
+				for v in deel:
+					var p := brug_positie(v.x + ox, v.y + oz)
+					o.punt(Vector3(v.x, _brug_teken_hoogte(p.x, p.y), v.y), Vector3.UP, Vector3.RIGHT)
+				_driehoeken(o, deel, i0, false)
+		## sluitende randbalk langs beide buitenleuningen
+		for kant in [0, 5]:
+			var richting := -1.0 if kant == 0 else 1.0
+			var p0 := _brug_punt(ta, ba[kant]) - Vector2(ox, oz); var p1 := _brug_punt(tb, bb[kant]) - Vector2(ox, oz)
+			if absf(p0.x) > 30.2 or absf(p1.x) > 30.2 or absf(p0.y) > 60.2 or absf(p1.y) > 60.2: continue
+			var y0 := _brug_teken_hoogte(ta, ba[kant]); var y1 := _brug_teken_hoogte(tb, bb[kant])
+			if not M.has(12): M[12] = Opp.new()
+			var rand: Opp = M[12]
+			var normaal := Vector3(richting * BRUG_S, 0, richting * BRUG_C)
+			rand.vier(Vector3(p0.x, y0, p0.y), Vector3(p1.x, y1, p1.y), Vector3(p1.x, y1 - .55, p1.y), Vector3(p0.x, y0 - .55, p0.y), normaal, Vector3.RIGHT)
 static var proef = null      # de test telt hiermee vlakken die niet te tekenen zijn
 static func _driehoeken(o: Opp, P: PackedVector2Array, i0: int, onder_: bool) -> void:
 	var t := Geometry2D.triangulate_polygon(P); if t.is_empty() and proef != null: proef.append(P)
@@ -404,7 +445,7 @@ func _op_grond(o: Opp, P: PackedVector2Array, ox: float, oz: float, dh: float, t
 	var mid := Vector2.ZERO; var fijn_ := fijn.has(Vector2i(roundi(ox / 60.0) + 100, roundi(oz / 120.0)))
 	if fijn_: for v in P: mid += v / P.size()
 	for v in P:
-		var wx := v.x + ox; var wz := v.y + oz; var e := dek(wx, wz); var raw := _dek_raw(wx, wz); var op_dek := raw.x > 0.0 and raw.x < 16.0
+		var wx := v.x + ox; var wz := v.y + oz; var e := dek(wx, wz); var op_dek := e.x > 0.0 and e.x < 16.0
 		var y := e.y if op_dek else land(wx, wz)
 		if fijn_:
 			var s := v + (mid - v).limit_length(.45); var y2 := vloer(s.x + ox, s.y + oz)
@@ -555,9 +596,7 @@ func _spul(w, k: Vector2i, v: Dictionary) -> void:
 		var p := _op(a[0], a[1], k)
 		var plek := brug_lamp_plek(a[0], a[1])
 		if plek != Vector2(a[0], a[1]):
-			var b := brug_positie(plek.x, plek.y); var binnen := b.y + (1.0 if b.y < 0.0 else -1.0)
-			var bx := 1081.0 + b.x * cos(.609) + binnen * sin(.609); var bz := -48.0 - b.x * sin(.609) + binnen * cos(.609)
-			var e := dek(bx, bz)
+			var e := dek(plek.x, plek.y)
 			p = Vector3(plek.x - ox, e.y if e.x > 0.0 else p.y, plek.y - oz)
 		w._lamp(v, p, a[3] > .5, a[2])
 	var n := 0
