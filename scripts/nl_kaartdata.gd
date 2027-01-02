@@ -77,6 +77,9 @@ func ruw(x: float, z: float) -> int:
 func onder(x: float, z: float) -> int:
 	## 0 plein, 1 rijweg, 2 water, 4 stoep, 5 gras
 	var c := ruw(x, z); return c if c < 6 else 5 if c > 6 else 0
+func vloer(x: float, z: float) -> float:
+	## de hoogte van wat je betreedt: het dek van een brug, of anders de grond
+	var e := dek(x, z); return e.y if e.x > 0.0 and e.x < 16.0 else land(x, z)
 func dek(x: float, z: float) -> Vector2:
 	## ligt hier een brug of viaduct: (code, hoogte), code 0 als er niets is, plus 16 als er iets onderdoor gaat
 	var v := _va(x, z); if v.d.is_empty(): return Vector2.ZERO
@@ -213,11 +216,11 @@ func _reken_grond(k: Vector2i, uit: Dictionary) -> void:
 		if not M.has(m): M[m] = Opp.new()
 		var o: Opp = M[m]; var d := (c - a).normalized(); var nn := Vector3(-d.z, 0, d.x)
 		if ty <= 1:
-			a.y = land(a.x + ox, a.z + oz); c.y = land(c.x + ox, c.z + oz); var dn := Vector3(0, -.075, 0); o.vier(a, c, c + dn, a + dn, nn, d)
+			a.y = vloer(a.x + ox, a.z + oz); c.y = vloer(c.x + ox, c.z + oz); var dn := Vector3(0, -.075, 0); o.vier(a, c, c + dn, a + dn, nn, d)
 			if ty == 1: var e := nn * -.13 + Vector3(0, .004, 0); a.y += .004; c.y += .004; o.vier(a, c, c + e, a + e, Vector3.UP, d)
 		elif ty == 2: o.vier(Vector3(a.x, y0, a.z), Vector3(c.x, y1, c.z), Vector3(c.x, y3, c.z), Vector3(a.x, y2, a.z), nn, d)
 		else:
-			a.y = (land(a.x + ox, a.z + oz) if ty == 3 else y0) - .062; c.y = (land(c.x + ox, c.z + oz) if ty == 3 else y1) - .062; var e := nn * y2 * .5; o.vier(a - e, c - e, c + e, a + e, Vector3.UP, d)
+			a.y = (vloer(a.x + ox, a.z + oz) if ty == 3 else y0) - .062; c.y = (vloer(c.x + ox, c.z + oz) if ty == 3 else y1) - .062; var e := nn * y2 * .5; o.vier(a - e, c - e, c + e, a + e, Vector3.UP, d)
 	var g := []; for m in M: if M[m].I.size(): g.append([MAT[m], M[m].klaar()])
 	uit["grond"] = g
 static var proef = null      # de test telt hiermee vlakken die niet te tekenen zijn
@@ -229,7 +232,7 @@ func _op_grond(o: Opp, P: PackedVector2Array, ox: float, oz: float, dh: float) -
 	var mid := Vector2.ZERO; var fijn_ := fijn.has(Vector2i(roundi(ox / 60.0) + 100, roundi(oz / 120.0)))
 	if fijn_: for v in P: mid += v / P.size()
 	for v in P:
-		var wx := v.x + ox; var wz := v.y + oz; var y := land(wx, wz)
+		var wx := v.x + ox; var wz := v.y + oz; var y := vloer(wx, wz)
 		if fijn_: var s := v + (mid - v).limit_length(.45); var y2 := land(s.x + ox, s.y + oz); if absf(y2 - y) > .22: y = y2      # vlak naast een muur telt de hoogte aan deze kant ervan
 		o.punt(Vector3(v.x, y + dh, v.y), Vector3((land(wx - 1.0, wz) - land(wx + 1.0, wz)) * .5, 1.0, (land(wx, wz - 1.0) - land(wx, wz + 1.0)) * .5).normalized(), Vector3.RIGHT)
 	_driehoeken(o, P, i0, false)
