@@ -19,6 +19,7 @@ static func mat(n: String) -> Material:
 		"wit": m = _vf(Color(.80, .79, .75), .38, {"vuil_": .35})
 		"creme": m = _vf(Color(.76, .72, .60), .38, {"vuil_": .4})
 		"antraciet": m = _vf(Color(.060, .065, .072), .42, {"vuil_": .2})
+		"goud": m = _vf(Color(.80, .62, .26), .32, {"metaal": .7})      # de vergulde wielen van de Stadsbrug
 		"deur": m = _vf(Color.WHITE, .32, {"inst": 1.0, "vuil_": .25})
 		"plaat": m = _vf(Color.WHITE, .48, {"inst": 1.0, "vuil_": .5})
 		"beton": m = _vf(Color(.40, .39, .37), .85, {"korrel": .8, "vuil_": .7})

@@ -7,14 +7,31 @@ static func alle(ouder: Node3D, w) -> void:
 	for n in T.T:
 		var q: Array = T.T[n]; var b = Bw.Bouw.new(); _toren(b, n, q[3], q[4], q[5], q[2]); var k: Vector4 = q[7]
 		var x = w._i(ouder, b.klaar(), Vector3(q[0] + 6000.0, 0, q[1]), q[6], {"steen": k, "pan_i": Vector4(.10, .105, .12, 1), "verf_i": Vector4(.05, .10, .08, 1)}); x.name = n
-	# de Stadsbrug: vier witte heftorens met vergulde wielen
-	var b = Bw.Bouw.new(); for sx in [-1.0, 1.0]: for sz in [-1.0, 1.0]:
-		var c := Vector3(sx * 18.0, 0, sz * 10.1); b.doos("wit", c + Y * 13.5, Vector3(2.3, 25.0, 1.7)); b.doos("betonlicht", c + Y * 26.2, Vector3(2.7, .4, 2.1)); b.doos("zwart", c + Y * 17.0 + Z * -sz * .86, Vector3(.5, 15.0, .06))
-		for r in [[1.75, 1.5], [1.15, 1.2]]: b.rond("knol", c + Vector3(0, 27.9, -.16), c + Vector3(0, 27.9, .16), r[0], r[0], 28, true)
-		for i in 8: b.doos("knol", c + Y * 27.9, Vector3(.13, 3.3, .13), Basis(Z, PI * i / 8.0))
-		b.rond("staal", c + Vector3(0, 27.9, -.7), c + Vector3(0, 27.9, .7), .2, .2, 12); for q in [-.62, .62]: b.doos("wit", c + Vector3(0, 27.1, q), Vector3(.7, 1.8, .2))
-		b.rond("staal", c + Vector3(-sx * 1.5, 7.0, 0), c + Vector3(-sx * 1.5, 27.9, 0), .05, .05, 6)
-	var x = w._i(ouder, b.klaar(), Vector3(7081.0, 0, -48.0), .609, {"steen": Vector4(.5, .5, .5, 1), "pan_i": Vector4(.1, .1, .1, 1), "verf_i": Vector4(.1, .1, .1, 1)}); x.name = "stadsbrug"
+	var x = w._i(ouder, stadsbrug(), Vector3(7081.0, 0, -48.0), .609, {"steen": Vector4(.5, .5, .5, 1), "pan_i": Vector4(.1, .1, .1, 1), "verf_i": Vector4(.1, .1, .1, 1)}); x.name = "stadsbrug"
+## De Stadsbrug: vier heftorens, elk met twee vergulde wielen en een grijs tegengewicht. Oorsprong: het midden van de brug.
+static func stadsbrug() -> ArrayMesh:
+	var b = Bw.Bouw.new()
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var c := Vector3(sx * 18.0, 0, sz * 10.1)
+			b.doos("beton", c + Y * 1.0, Vector3(2.8, 2.0, 2.8))
+			for s in [-1.0, 1.0]: b.doos("wit", c + X * s * 1.05 + Y * 13.0, Vector3(.6, 26.0, 1.6))
+			for h in [8.0, 16.0, 24.0]: b.doos("wit", c + Y * h, Vector3(2.7, .5, 1.7))
+			b.doos("wit", c + Y * 26.3, Vector3(3.0, 1.6, 2.2))
+			b.doos("staal", c + Z * sz * 1.6 + Y * 19.5, Vector3(1.8, 5.5, 1.0))
+			for s in [-1.0, 1.0]:
+				var w: Vector3 = c + X * s * .9 + Y * 28.3
+				b.ring("goud", w, Z, 1.25, .12, 22, 6)
+				for i in 8: b.doos("goud", w, Vector3(2.3, .08, .08), Basis(Z, PI * i / 8.0))
+				b.rond("goud", w - Z * .25, w + Z * .25, .25, .25, 12)
+	## het brugwachtershuisje op de pier: een ronde witte toren met een glazen band
+	var k := Vector3(18.0, 0, -15.6)
+	b.doos("beton", k + Y * 1.0, Vector3(4.4, 2.0, 4.4))
+	b.rond("wit", k + Y * 2.0, k + Y * 9.0, 2.0, 2.1, 8)
+	b.rond("zwart", k + Y * 7.0, k + Y * 7.9, 2.15, 2.15, 8)
+	b.rond("wit", k + Y * 9.0, k + Y * 9.6, 2.3, 2.3, 8)
+	b.rond("antraciet", k + Y * 9.6, k + Y * 10.2, 2.6, .3, 8)
+	return b.klaar()
 static func _zijden(a: float, b: float) -> Array: return [[Z, X, b, a], [-Z, -X, b, a], [X, -Z, a, b], [-X, Z, a, b]]
 static func _galm(b, no: Vector3, u: Vector3, af: float, y: float, br: float, h: float, x := 0.0) -> void:
 	var c := no * (af + .02) + u * x + Y * (y + h * .5); var bs := Basis(u, Y, no); b.doos("zwart", c, Vector3(br, h, .10), bs)
