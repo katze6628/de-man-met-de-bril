@@ -75,7 +75,7 @@ func _i(o: Node3D, ms: Mesh, plek: Vector3, yaw: float, inst := {}, _v := 0.0, _
 func _dicht(_v: Dictionary, a: Vector3, e: Vector3) -> void: vast.append([(a + e) * .5 + O, (e - a).abs() * .5, maxf(a.y, e.y) + O.y])
 func _erf() -> void:
 	## het terrein staat er zolang je in de buurt bent; de hekken en palen horen in de botsvakken van de stad
-	erf_t = .5; var d := _jp().distance_to(Vector2(PERS.x, PERS.z)); var B = Wereld.Bolle.laad()
+	erf_t = .5; var d := _jp().distance_to(Vector2(PERS.x, PERS.z)); var B = Wereld.Kaartdata.laad()
 	if terrein == null and d < 260.0 and g.wereld.vakken.has(Vector2i(roundi(PERS.x / 60.0), roundi(PERS.z / 120.0))): vast = []; gezet = {}; terrein = Node3D.new(); terrein.name = "sloperij_haatland"; g.add_child(terrein); terrein.position = O; bouw(self, {"n": terrein})
 	elif terrein != null and d > 320.0 and w == null: terrein.queue_free(); terrein = null; kast = null; gezet = {}; return
 	if terrein == null: return

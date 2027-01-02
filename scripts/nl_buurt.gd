@@ -63,13 +63,13 @@ static func _pad(p0: PackedVector2Array, glad: int) -> Dictionary:
 		ka = kb
 	return {"p": p, "k": ka, "L": L, "st": st}
 func baan(k: Vector2i, d: int) -> Dictionary:
-	if k.x >= 200000: return Wereld.Bolle.B.fbaan(k, d, self)
+	if k.x >= 200000: return Wereld.Kaartdata.B.fbaan(k, d, self)
 	var key := Vector4i(k.x, k.y, d, -1)
 	if not paden.has(key):
 		var st := Verkeer.straat(k, d); var o := rechts(d) * naast(st); var b := Verkeer.buur(k, d); var q := _pad(PackedVector2Array([Verkeer.plek(k) + D[d] * zone(k) + o, Verkeer.plek(b) - D[d] * zone(b) + o]), 0); q.merge({"van": k, "naar": b, "d": d, "knoop": false, "st_": st}); paden[key] = q
 	return paden[key]
 func kruising(k: Vector2i, d: int, e: int) -> Dictionary:
-	if k.x >= 200000: return Wereld.Bolle.B.fkruising(k, d, e, self)
+	if k.x >= 200000: return Wereld.Kaartdata.B.fkruising(k, d, e, self)
 	var key := Vector4i(k.x, k.y, d, e)
 	if paden.has(key): return paden[key]
 	var c := Verkeer.plek(k); var a := naast(Verkeer.straat(k, (d + 2) % 4)); var b := naast(Verkeer.straat(k, e)); var o0 := rechts(d) * a; var o1 := rechts(e) * b; var pt := PackedVector2Array(); var q: Dictionary; var z := zone(k)
@@ -95,7 +95,7 @@ func _verder(w: Fietser) -> void:
 	while w.plan.size() < 3:
 		var l: Dictionary = w.plan[-1] if w.plan.size() else w.pad
 		if l.knoop: w.plan.append(baan(l.van, l.e)); continue
-		if l.naar.x >= 200000: w.plan.append(kruising(l.naar, l.da, Wereld.Bolle.B.fkeus(l, r))); continue
+		if l.naar.x >= 200000: w.plan.append(kruising(l.naar, l.da, Wereld.Kaartdata.B.fkeus(l, r))); continue
 		var k: Vector2i = l.naar; var keus := []; var som := 0.0
 		for e in 4:
 			if e == (l.d + 2) % 4 or not Verkeer.arm(k, e): continue
@@ -118,7 +118,7 @@ func _goede_plek(q: Vector2, begin: bool) -> bool:
 func _nieuwe_fietser(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-2, 2), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
 	if p.x > 3870.0:
-		var q_: Array = Wereld.Bolle.laad().fstrook(p, r); if q_.is_empty(): return false
+		var q_: Array = Wereld.Kaartdata.laad().fstrook(p, r); if q_.is_empty(): return false
 		k = q_[0]; d = q_[1]
 	elif not Verkeer.arm(k, d): return false
 	if _vol() <= 0.0: return false
@@ -365,7 +365,7 @@ func _buren(k: Vector2i, sx: int, sz: int) -> Array:
 var leven = null; var druk := 1.0      # nl_leven: bewoners met een eigen dag. druk = hoe vol het op dit uur is
 func _kies(w: Loper) -> void:
 	if w.p.x > 3870.0:
-		var S = Wereld.Bolle.laad(); var bp: Array = w.deel.get("bp", []); if bp.is_empty(): aan_de_loop(w); return
+		var S = Wereld.Kaartdata.laad(); var bp: Array = w.deel.get("bp", []); if bp.is_empty(): aan_de_loop(w); return
 		bp = S.stoep_verder(bp[0], bp[1], r, func(a, b): return vrij(a, b, 6.0)); w.deel["bp"] = bp; w.punten = S.stoep_pad(bp[0], bp[1]); w.i = 0; w.over = false; w.plan = {}; w.stop_t = 0.0; return
 	if leven and leven.verder(w): return
 	var l := _buren(w.k, w.sx, w.sz); var som := 0.0; var vorig: Array = w.plan.get("van", [])
@@ -390,7 +390,7 @@ func _nieuwe_loper(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + [0, 0, 0, 1, -1, 1, -1, 2, -2][r.randi() % 9], floori(p.y / 120.0) + r.randi_range(-1, 1)); var sx := 1 if r.randf() < .5 else -1; var sz := 1 if r.randf() < .5 else -1
 	if p.x > 3870.0:
 		if _vol() <= 0.0: return false
-		var S = Wereld.Bolle.laad(); var bp: Array = S.stoep(p, r); if bp.is_empty(): return false
+		var S = Wereld.Kaartdata.laad(); var bp: Array = S.stoep(p, r); if bp.is_empty(): return false
 		var pt: PackedVector2Array = S.stoep_pad(bp[0], bp[1]); if pt.size() < 2: return false
 		var j := r.randi_range(1, pt.size() - 1); var pl_ := pt[j - 1].lerp(pt[j], r.randf()); if not _goede_plek(pl_, begin): return false
 		var nm_ := _naam(); if nm_ == "": return false
@@ -405,7 +405,7 @@ func _nieuwe_loper(begin := false) -> bool:
 	var x := r.randf(); var w := _maak_loper(nm, r.randi(), "hond" if x < .26 else ("paraplu" if x < .62 and nat > .5 else "")); w.p = pl; w.k = q[0]; w.sx = q[1]; w.sz = q[2]; w.punten = q[3]; w.i = i; w.plan = {"van": [k, sx, sz]}; w.dir = (q[3][i] - pl).normalized(); w.v = w.v0; w.loop = 1.0; w.h = Wereld.hoogte(Vector3(pl.x, 0, pl.y)); lopers.append(w); _houding(w, .016); return true
 func aan_de_loop(w, ander := false) -> void:
 	if w.p.x > 3870.0:
-		var S = Wereld.Bolle.laad(); var q: Array = S.dichtste_stoep(w.p, 12.0 if ander else 0.0); w.vast = false; w.deel.erase("om"); w.deel.erase("weg"); if q.is_empty(): w.vast = true; return
+		var S = Wereld.Kaartdata.laad(); var q: Array = S.dichtste_stoep(w.p, 12.0 if ander else 0.0); w.vast = false; w.deel.erase("om"); w.deel.erase("weg"); if q.is_empty(): w.vast = true; return
 		var pt: PackedVector2Array = S.stoep_pad(q[0], 0); w.deel["bp"] = [q[0], 0]; w.punten = PackedVector2Array([w.p]) + pt.slice(q[1]); w.i = 1; w.over = false; w.plan = {}; zoek.vraag(w, w.punten[1]); return
 	## iemand zonder plan (net uit een auto gehaald, net opgestaan): hij loopt naar de dichtstbijzijnde stoephoek en gaat van daar verder
 	var c := Vector2i(roundi(w.p.x / 60.0), roundi(w.p.y / 120.0)); var b := INF; w.vast = false; w.deel.erase("om"); w.deel.erase("weg")

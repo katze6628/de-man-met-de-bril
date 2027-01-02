@@ -7,7 +7,7 @@ class Trein:
 var g; var spel; var treinen: Array = []; var klok := 0.0; var raster := {}; var net_t := 0.0
 func start(m, s) -> void: g = m; spel = s
 func _begin() -> void:
-	var S = Wereld.Bolle.laad()
+	var S = Wereld.Kaartdata.laad()
 	for q in S.spoor:
 		var t := Trein.new(); for x in q: t.p.append(Vector3(x[0] + 6000.0, x[1] + .20, x[2]))
 		t.L = (t.p.size() - 1) * 4.0; t.halte = [N * WAGEN + 4.0, t.L - 60.0]; var b := INF; var bi := 0

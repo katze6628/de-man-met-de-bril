@@ -7,7 +7,7 @@ const R := {
 		"fluit2": "Fiet fieuw! Hij is van brons!",
 		"fluit3": "Mevrouw! Hij hangt nog! Hij slaat ook nog!",
 		"wat": "Wat ik doe? Ik doe niks. Ik fluit. Dat is een vrij beroep.",
-		"klok": "Ik heb echt een klok. In de schuur. Bolle heeft hem aan Kampfen verkocht en ik heb hem teruggehaald. Met de rollator. Elf nachten.",
+		"klok": "Ik heb echt een klok. In de schuur. Iesselmuden heeft hem aan Kampfen verkocht en ik heb hem teruggehaald. Met de rollator. Elf nachten.",
 		"laat": "Laat die dames met rust? Ze komen toch nooit. In vierentwintig jaar is er één geweest. Die was van de gemeente.",
 		"boos": "Wat zeg jij? Zeg dat nog eens. Nee, zeg het echt nog eens, mijn oor staat uit.",
 		"vecht": "Dan nu met de rollator. Hij is van aluminium. Ik ook.",

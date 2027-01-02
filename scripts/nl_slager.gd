@@ -213,15 +213,15 @@ func _in_machine() -> void:
 func aan() -> bool: return _bij(Sl.O + Vector3(22, 0, 1), 60.0)
 class Los:      # doet voor het losse pand wat de wereld voor een vak doet
 	var W; var vak
-	func _init(w) -> void: W = w; vak = w.Bolle.Vak.new(); vak.een = 0
+	func _init(w) -> void: W = w; vak = w.Kaartdata.Vak.new(); vak.een = 0
 	func _i(o: Node3D, m: Mesh, p: Vector3, yaw: float, inst := {}, _v := 0.0, _w := 0.0) -> MeshInstance3D:
 		var n := MeshInstance3D.new(); n.mesh = m; n.position = p; n.rotation.y = yaw; o.add_child(n)
 		for q in inst: n.set_instance_shader_parameter(q, inst[q])
 		return n
-	func _dicht(_v: Dictionary, a: Vector3, e: Vector3) -> void: var B = W.Bolle.laad(); var m := (a + e) * .5 + Sl.O; B._zet_in(vak, Sl.TEGEL, B._o(m.x - B.OX, m.z, 1.0, 0.0, absf(e.x - a.x) * .5, absf(e.z - a.z) * .5, minf(a.y, e.y) if minf(a.y, e.y) > 1.0 else -1.0, maxf(a.y, e.y), 0))
+	func _dicht(_v: Dictionary, a: Vector3, e: Vector3) -> void: var B = W.Kaartdata.laad(); var m := (a + e) * .5 + Sl.O; B._zet_in(vak, Sl.TEGEL, B._o(m.x - B.OX, m.z, 1.0, 0.0, absf(e.x - a.x) * .5, absf(e.z - a.z) * .5, minf(a.y, e.y) if minf(a.y, e.y) > 1.0 else -1.0, maxf(a.y, e.y), 0))
 func _pand() -> void:
 	pand = Node3D.new(); pand.name = "slagerij_kampfen"; g.add_child(pand); pand.position = Sl.O; var w := Los.new(g.Wereld); var v := {"n": pand}
-	Sl.bouw(w, v); preload("res://scripts/nl_batterij.gd").bouw(w, v); g.Wereld.Bolle.laad().va[Sl.TEGEL] = w.vak
+	Sl.bouw(w, v); preload("res://scripts/nl_batterij.gd").bouw(w, v); g.Wereld.Kaartdata.laad().va[Sl.TEGEL] = w.vak
 func _pui() -> void:
 	## de gevel aan de Oudestraat, bijgezet als je in de buurt bent
 	pui_t = .7; var d: float = Vector2(g.jebbe.position.x - Sl.SGEVEL.x, g.jebbe.position.z - Sl.SGEVEL.z).length(); pand.visible = aan() or spel.film.bezig or (g.cam.global_position - Sl.O).length() < 80.0

@@ -16,7 +16,7 @@ func _ja() -> void:
 	F.zeg(F.met, "jordy", "ja", F._weg); st = "wacht"; t = 0.0
 func _zet_klaar() -> bool:
 	## zijn wagen op de weg vlak bij hem, en een route van ongeveer een kilometer
-	var B = Wereld.Bolle.laad(); var V = g.verkeer; var p: Vector2 = F.plek("jordy"); var kand: Array = []
+	var B = Wereld.Kaartdata.laad(); var V = g.verkeer; var p: Vector2 = F.plek("jordy"); var kand: Array = []
 	for i in B.dichtbij(p):
 		for om in 2:
 			var kd: Array = B.lane(i, om); if kd.is_empty(): continue

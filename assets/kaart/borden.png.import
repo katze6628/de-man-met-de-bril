@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt6hg5d1br6su"
-path="res://.godot/imported/borden.png-82251d3534a46fac8226cdb32aa511aa.ctex"
+path="res://.godot/imported/borden.png-e9bfbd9f5fa8929318bd3a2a568c36b4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/bolle/borden.png"
-dest_files=["res://.godot/imported/borden.png-82251d3534a46fac8226cdb32aa511aa.ctex"]
+source_file="res://assets/kaart/borden.png"
+dest_files=["res://.godot/imported/borden.png-e9bfbd9f5fa8929318bd3a2a568c36b4.ctex"]
 
 [params]
 

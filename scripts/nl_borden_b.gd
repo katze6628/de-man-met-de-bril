@@ -1,5 +1,5 @@
 extends Control
-## Het bordenvel van Bolle: straatnamen, winkels in de binnenstad en de wegwijzers. Alles verzonnen.
+## Het bordenvel van Kampfen en Iesselmuden: straatnamen, winkels en de wegwijzers. Alles verzonnen.
 const S := 2048.0
 const WINKEL := [["Bakkerij Kruimel", Color(.36, .20, .09), Color(.96, .90, .78)], ["De Halve Haring", Color(.05, .16, .30), Color(.94, .94, .90)], ["Opticien Troebel", Color(.90, .90, .87), Color(.10, .10, .12)], ["Juwelier Nep & Echt", Color(.07, .07, .08), Color(.80, .66, .36)], ["Boekhandel Bladluis", Color(.10, .24, .16), Color(.94, .92, .84)], ["Cafe De Natte Hond", Color(.20, .05, .04), Color(.93, .82, .52)], ["Kaas van Kees", Color(.86, .62, .05), Color(.14, .09, .03)], ["Schoenen Linksaf", Color(.88, .87, .83), Color(.45, .06, .08)],
 	["Slijterij Nog Eentje", Color(.15, .04, .10), Color(.92, .86, .74)], ["Tweedehands Alles", Color(.24, .27, .30), Color(.94, .94, .92)], ["Pianostemmer Vals", Color(.05, .05, .06), Color(.90, .89, .86)], ["Drogist Het Pukkeltje", Color(.93, .93, .91), Color(.05, .33, .30)], ["Lunchroom Lauw", Color(.80, .72, .62), Color(.22, .13, .08)], ["Hoeden & Petten", Color(.16, .19, .30), Color(.93, .88, .76)], ["Fietsen Krom", Color(.70, .24, .03), Color(.97, .95, .90)], ["Notaris Kleine Letters", Color(.92, .91, .87), Color(.13, .15, .20)],
@@ -13,7 +13,7 @@ static func naam_mat(i: int) -> StandardMaterial3D:
 	var s := SubViewport.new(); s.size = Vector2i(2048, 2048); s.disable_3d = true; s.render_target_update_mode = SubViewport.UPDATE_ONCE; vp.get_parent().add_child(s); var c = load("res://scripts/nl_borden_b.gd").new(); c.vel = v; c.size = Vector2(S, S); s.add_child(c); var m: StandardMaterial3D = mat.duplicate(); m.albedo_texture = s.get_texture(); vellen[v] = [m, s]; return m
 var vel := -1
 static func winkel(i: int) -> Rect2: return vak(64 + i % WINKEL.size())
-const PLAATS := ["Bolle", "Kampfen", "Iesselmuden"]
+const PLAATS := ["Kampfen", "Kampfen", "Iesselmuden"]
 static func wijzer(i: int, spiegel: bool) -> Rect2: return vak(96 + i + (3 if spiegel else 0))
 static func start(ouder: Node, l: Array) -> void:
 	if mat != null and is_instance_valid(vp) and vp.is_inside_tree(): return

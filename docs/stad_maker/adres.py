@@ -1,4 +1,4 @@
-"""Alle echte adressen (BAG) en gebouwomtrekken voor de kaart en de navigatie. Uitvoer gfx/assets/bolle/adres.res.dat: [u32 lengte json][u32 gepakt][json zstd][adressen][gebouwen]"""
+"""Alle echte adressen (BAG) en gebouwomtrekken voor de kaart en de navigatie. Uitvoer gfx/assets/kaart/adres.res.dat: [u32 lengte json][u32 gepakt][json zstd][adressen][gebouwen]"""
 import json,struct,pickle,re,shapely,numpy as np
 from collections import defaultdict
 from lagen import deel
@@ -29,4 +29,4 @@ for i,(kx,kz,c,s) in enumerate(GB):
     r=struct.pack('<BB',len(c),{'woon':0,'flat':0,'schuur':1,'loods':2,'kantoor':3,'kerk':4}.get(s,0))+np.round((c-np.array([kx*240,kz*240]))*20).clip(-32767,32767).astype('<i2').tobytes(); L.append(r); n+=len(r); idx[k][1]+=1
 j=json.dumps(dict(straat=[[sl[i][0],W.get(sl[i][1],sl[i][1])] for i in o],post=sorted(pc,key=pc.get),toev=sorted(tv,key=tv.get),n=len(A),vak=idx),ensure_ascii=False,separators=(',',':')).encode()
 raw=struct.pack('<III',len(j),len(a.tobytes()),len(xy.tobytes()))+j+a.tobytes()+xy.tobytes()+b''.join(L); c=zstandard.ZstdCompressor(level=19).compress(raw)
-open('/home/claude/gfx/assets/bolle/adres.res.dat','wb').write(struct.pack('<I',len(raw))+c); print('adressen',len(A),'straten',len(sl),'gebouwen',len(GB),'ruw %.1f MB gepakt %.2f MB'%(len(raw)/1e6,len(c)/1e6))
+open('/home/claude/gfx/assets/kaart/adres.res.dat','wb').write(struct.pack('<I',len(raw))+c); print('adressen',len(A),'straten',len(sl),'gebouwen',len(GB),'ruw %.1f MB gepakt %.2f MB'%(len(raw)/1e6,len(c)/1e6))

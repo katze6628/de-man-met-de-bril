@@ -104,7 +104,7 @@ func wat() -> Array:
 func _bij(k: String, o: Vector3, r: float) -> bool: var p: Vector3 = ding[k].to_global(o); return Vector2(p.x, p.z).distance_to(_jp()) < r
 func doe(a: String) -> void:
 	var k := a.trim_prefix("fg_")
-	if k == "luid": spel.geluid_op("kerkklok", g.jebbe.position + Vector3(0, 1, 0), 10.0, .8); g.rijder.zeg("De klok galmt over heel Bolle.\nIn Kampfen kijkt iemand op van zijn krant.", 5.0); return
+	if k == "luid": spel.geluid_op("kerkklok", g.jebbe.position + Vector3(0, 1, 0), 10.0, .8); g.rijder.zeg("De klok galmt over heel Kampfen.\nIn Kampfen kijkt iemand op van zijn krant.", 5.0); return
 	if k == "zaag": zaag = 7.0; g.rijder.zeg("Je zaagt. Het is spoorkoper. Het zingt.", 4.0); return
 	if not hier.has(k): return
 	met = hier[k]; wie = k; gehad = {}; g.net.mensen.neem(met); call("_g_" + k)
@@ -208,7 +208,7 @@ func _k_remco() -> void:
 	l.append(["Doei", func(): zeg(met, "remco", "doei", _weg)]); kies(l)
 func _k_klus() -> void: kies([["Eén zak gras (20 gram)", func(): _neem(20)], ["De hele kofferbak (4 kilo)", func(): _neem(4000)], ["Nee, dank je", func(): zeg(met, "remco", "doei", _weg)]])
 func _neem(n: int) -> void:
-	gras = n; var S = Wereld.Bolle.laad(); var p := _jp(); var best := Vector2.ZERO
+	gras = n; var S = Wereld.Kaartdata.laad(); var p := _jp(); var best := Vector2.ZERO
 	for i in 60: var a: Array = S.stoep(p + Vector2.from_angle(randf() * TAU) * randf_range(160.0, 330.0), spel.g.buurt.r); if a.size(): best = S._pd(a[0], a[1]); if best.distance_to(p) > 130.0: break
 	klus = {"st": "heen", "doel": best, "agent": false, "t": 0.0}; if n > 28: zeg(met, "remco", "veel", _weg)
 	else: _weg()
@@ -224,10 +224,10 @@ func _klus(dt: float) -> void:
 	if not klus.agent and klus.t > 14.0 and d < 220.0 and not g.verkeer.rijdt and g.jebbe.kan_iets() and spel.keuzes.is_empty() and randf() < dt * .06: klus.agent = true; roep_agent(_jp(), "stop")
 # ------------------------------------------------------------------ politie, te voet
 func _ziet(c: Vector2, p: Vector2) -> bool:
-	var S = Wereld.Bolle.laad(); return S.zicht(Vector3(c.x, S.land(c.x - 6000.0, c.y) + 1.0, c.y), Vector3(p.x, g.jebbe.position.y + 1.0, p.y))
+	var S = Wereld.Kaartdata.laad(); return S.zicht(Vector3(c.x, S.land(c.x - 6000.0, c.y) + 1.0, c.y), Vector3(p.x, g.jebbe.position.y + 1.0, p.y))
 func _agentplek(p: Vector2) -> Vector2:
 	## het liefst uit beeld en met niets ertussen. Achter een huizenrij beginnen heeft geen zin, daar loopt hij een kwartier omheen
-	var S = Wereld.Bolle.laad()
+	var S = Wereld.Kaartdata.laad()
 	for i in 160:
 		var c: Vector2 = p + Vector2.from_angle(randf() * TAU) * randf_range(16.0 if i < 90 else 9.0, 30.0); var v: Vector3 = g.wereld.duw_stil(Vector3(c.x, 0, c.y), .4); c = Vector2(v.x, v.z)
 		if not S.ruw(c.x - 6000.0, c.y) in [0, 4] or i < 60 and g.cam.is_position_in_frustum(Vector3(c.x, g.jebbe.position.y + 1, c.y)): continue

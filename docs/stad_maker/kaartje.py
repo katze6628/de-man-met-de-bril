@@ -9,4 +9,4 @@ for g in REG:
     for u in pickle.load(open(f'uit/huis_{g}.pkl','rb')): d.polygon(T(u['pol']),fill={'woon':(128,84,66),'flat':(124,88,72),'kerk':(170,120,60),'loods':(92,96,108),'kantoor':(110,96,96)}.get(u['soort'],(100,82,72)))
 for e in NET['E']:
     k=(196,190,168) if e['frc']<=4 or e.get('syn') else (172,170,164); d.line(T(e['p']),fill=k,width=max(2,int(e['w']*(1.0 if e['frc']>4 else 1.3))))
-im=im.resize((im.width//2,im.height//2),Image.LANCZOS); im.quantize(200,dither=0).save('/home/claude/gfx/assets/bolle/kaart.png',optimize=True); print(im.size)
+im=im.resize((im.width//2,im.height//2),Image.LANCZOS); im.quantize(200,dither=0).save('/home/claude/gfx/assets/kaart/kaart.png',optimize=True); print(im.size)

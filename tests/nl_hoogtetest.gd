@@ -14,7 +14,7 @@ func _process(d: float) -> bool:
 	if f == 4:
 		g.dag.uur = 13.0; g.dag.loopt = false; g.spel.oma.wacht = 1e9; g.spel.vera.geweest = true; g.spel.figuren.pet_t = 1e9; P = [["dorp", Vector3(272, 0, 56)]]
 		for k in ["klacht", "woede", "kip", "dummy"]: var p: Vector2 = g.spel.figuren.plek(k); P.append([k, Vector3(p.x, 0, p.y)])
-		var S = g.Wereld.Bolle.laad(); var oud := []      # de hele kaart moet stad zijn, tot aan de rand
+		var S = g.Wereld.Kaartdata.laad(); var oud := []      # de hele kaart moet stad zijn, tot aan de rand
 		for k in S.idx: if g.Wereld.soort(k.x, k.y) != "bolle" or k.x * 60.0 - 30.0 < S.GRENS_X: oud.append(k)
 		eis(oud.is_empty(), "%d van %d kaartvakken worden niet als stad gezien %s" % [oud.size(), S.idx.size(), oud.slice(0, 3)]); P.append(["Haatland west", Vector3(4300, 0, -500)]); P.append(["Stadshagen, perron", Vector3(6338, 0, 4163)])
 	if f < 40: t = 0.0; return false

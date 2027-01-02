@@ -6,7 +6,7 @@ func _process(_d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; var nu := Time.get_ticks_usec()
 	if f == 2: print("KLAAR  start %.1f s, geheugen %d MB" % [(Time.get_ticks_msec() - start) / 1000.0, OS.get_static_memory_usage() / 1048576])
-	if f == 60: B = g.wereld.Bolle.laad(); g.dag.uur = 13.0; _pad(Vector2(6363, 4171), Vector2(9388, 6178))
+	if f == 60: B = g.wereld.Kaartdata.laad(); g.dag.uur = 13.0; _pad(Vector2(6363, 4171), Vector2(9388, 6178))
 	if f < 90: vorig = nu; return false
 	if f > 91: l.append((nu - vorig) / 1000.0)
 	vorig = nu; s += 28.0 / 60.0; var i := int(s / 2.0)

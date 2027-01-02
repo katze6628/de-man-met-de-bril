@@ -52,7 +52,7 @@ if __name__=='__main__':
     j=dict(fijn=[[int(k[0])+100,int(k[1])] for k in pickle.load(open('uit/fijn.pkl','rb'))],vri=json.load(open('uit/stoplicht.json')),trein=json.load(open('uit/trein.json')),fE=fe,fkn=[[round(float(a),2),round(float(b),2)] for a,b in FK],E=E_,kn=[[round(float(a),2),round(float(b),2)] for a,b in NET['kn']],pad=Pd,link=LK,namen=namen,idx=idx,bi=bi,hoog=[GX0,GZ0,STAP,H.shape[0],H.shape[1]],gr=[GX0,GZ0,GX1,GZ1],npt=len(P)//8)
     hoofd=[json.dumps(j,separators=(',',':'),ensure_ascii=False).encode(),np.round(np.clip(H,-30,300)*100).astype('<i2').tobytes(),P,np.array(bl,'<f4').tobytes(),vb]; h=b''
     for b in hoofd: c=br(b); h+=struct.pack('<II',len(b),len(c))+c; print('kop',len(b),len(c))
-    with open('/home/claude/gfx/assets/bolle/stad.res.tmp','wb') as f:
+    with open('/home/claude/gfx/assets/kaart/stad.res.tmp','wb') as f:
         f.write(struct.pack('<I',4+len(h))); f.write(h); [f.write(c) for c in parts]
     print('vakdelen MB',[round(t/1e6,1) for t in tot],'totaal MB %.1f'%((o+len(h))/1e6))
-os.replace('/home/claude/gfx/assets/bolle/stad.res.tmp','/home/claude/gfx/assets/bolle/stad.res.dat')
+os.replace('/home/claude/gfx/assets/kaart/stad.res.tmp','/home/claude/gfx/assets/kaart/stad.res.dat')

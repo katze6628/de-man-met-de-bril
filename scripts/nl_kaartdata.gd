@@ -2,7 +2,7 @@ extends RefCounted
 ## Bolle, Iesselmuden en Kampfen: nagebouwd uit de open kaartgegevens van de overheid (BGT, BAG, AHN, 3D-gebouwen, wegenbestand). De omzetting gebeurt buiten het spel
 ## (docs/stad_maker, uitvoer stad.res.dat); hier wordt het per vak van 60 x 120 meter opgebouwd. Een hulpdraad pakt uit en rekent, de hoofddraad zet het neer.
 ## Hoogtes zijn meters boven NAP. Plan = wereld min 6000 op x.
-const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/bolle/stad.res.dat"; const SNIJ := 2330.0; const OX := 6000.0;
+const Bw := preload("res://scripts/nl_bouw.gd"); const BB := preload("res://scripts/nl_borden_b.gd"); const Ramen := preload("res://scripts/nl_ramen.gd"); const Spul := preload("res://scripts/nl_straatspul.gd"); const PAD := "res://assets/kaart/stad.res.dat"; const SNIJ := 2330.0; const OX := 6000.0;
 const GRENS_X := 3870.0; const KN := 100000
 const MAT := ["asfalt", "keper", "elleboog", "parkeer", "betonlicht", "gras", "fietspad", "tegel", "terras", "aarde", "wit", "water", "beton", "steenkade", "zand", "grind", "kunststof", "hout"]
 static func _over(q: PackedVector2Array) -> bool:
@@ -11,7 +11,7 @@ static func _over(q: PackedVector2Array) -> bool:
 static var B = null      # de geladen stad, of niets
 static func in_(x: float) -> bool: return x > GRENS_X
 static func laad():
-	if B == null: B = load("res://scripts/nl_bolle.gd").new(); B._lees()
+	if B == null: B = load("res://scripts/nl_kaartdata.gd").new(); B._lees()
 	return B
 var idx := {}; var hv: Array = []; var hx := PackedByteArray(); var gr: Array = []; var pt := PackedVector2Array(); var bi := {}; var bl := PackedFloat32Array(); var vb := PackedByteArray(); var spoor: Array = []; var pad_: Array = []; var link: Array = []; var klok := 0.0; var namen: Array = []; var basis := 0; var bestand: FileAccess; var slot := Mutex.new()
 static func _uitpak(f: FileAccess) -> PackedByteArray: var n := f.get_32(); var m := f.get_32(); return f.get_buffer(m).decompress(n, FileAccess.COMPRESSION_BROTLI)
@@ -392,7 +392,7 @@ func _spul(w, k: Vector2i, v: Dictionary) -> void:
 		var p := _op(a[0], a[1], k); var b = Bw.Bouw.new(); b.rond("staal", p, p + Vector3(0, 3.25, 0), .045, .045, 10); b.doos("beton", p + Vector3(0, .05, 0), Vector3(.35, .14, .35)); w._i(v.n, b.klaar(), Vector3.ZERO, 0, {}, 170.0); var y := 3.05
 		for x in a[2]: var f := Basis(Vector3.UP, x[1]); var c := p + Vector3(0, y, 0) + f.x * .92; w._bordje(v, BB.wijzer(int(x[0]), false), c + f.z * .05, x[1], Vector2(1.95, .244), false, 170.0, BB.mat); w._bordje(v, BB.wijzer(int(x[0]), true), c - f.z * .05, x[1] + PI, Vector2(1.95, .244), false, 170.0, BB.mat); y -= .30
 		w._dicht(v, p - Vector3(.06, 0, .06), p + Vector3(.06, 3, .06))
-	for a in o.get("kom", []): w._kom(v, _op(a[0], a[1], k), a[2], BB.PLAATS[int(a[3])], ["gemeente Bolle", "gemeente Kampfen", "gemeente Kampfen"][int(a[3])])
+	for a in o.get("kom", []): w._kom(v, _op(a[0], a[1], k), a[2], BB.PLAATS[int(a[3])], ["gemeente Kampfen", "gemeente Kampfen", "gemeente Iesselmuden"][int(a[3])])
 	if await w._adem(v): return
 	await Spul.zet(self, w, k, v, o, q)
 	if not is_instance_valid(v.n) or v.get("weg", false): return

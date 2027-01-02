@@ -4,7 +4,7 @@ const RX := 15; const RZ := 8; const TEGELIJK := 3
 var er := {}; var bezig := {}; var mid := Vector2i(9999, 9999); var rij: Array = []; var t := 0
 func tik(w, p: Vector3, alles := false) -> void:
 	if get_node_or_null("torens") == null: var n := Node3D.new(); n.name = "torens"; add_child(n); load("res://scripts/nl_torens.gd").alle(n, w)
-	var S = w.Bolle.laad(); var c := Vector2i(roundi(p.x / 60.0), roundi(p.z / 120.0)); t += 1
+	var S = w.Kaartdata.laad(); var c := Vector2i(roundi(p.x / 60.0), roundi(p.z / 120.0)); t += 1
 	if c != mid:
 		mid = c; rij = []
 		for x in range(-RX, RX + 1): for z in range(-RZ, RZ + 1): var k := c + Vector2i(x, z); if not er.has(k) and not bezig.has(k) and S.heeft(k): rij.append(k)

@@ -47,7 +47,7 @@ func _dichtstbij(p: Vector2) -> Dictionary:
 	## de rijstrook waar hij kan stoppen, vlak voor het slachtoffer
 	var b := {"d": 1e9}
 	if p.x > 3870.0:
-		var B = Wereld.Bolle.laad()
+		var B = Wereld.Kaartdata.laad()
 		for i in B.dichtbij(p):
 			for om in 2:
 				var kd: Array = B.lane(i, om); if kd.is_empty(): continue
@@ -81,7 +81,7 @@ func stuur_wagen(doel: Vector2, kleur: Color, factor: float):
 				if af > 58.0 and af < 170.0 and g.wereld.vakken.has(Vector2i(roundi(p.x / 60.0), roundi(p.y / 120.0))) and not V.wagens.any(func(a): return a.f.distance_to(p) < 14.0) and (af > 130.0 or not V.kijk.is_position_in_frustum(w3) or not V._zicht(p)):
 					var kost: float = absf(af - 105.0) + pad.size() * 14.0; if best == null or kost < best.kost: best = {"kost": kost, "pad": pad, "x": x}
 				x -= 7.0
-			if k0.x >= Verkeer.KN: for z_ in Wereld.Bolle.B.voor(k0, d0): nieuw_.append([{"k": z_[0], "d": z_[1]}] + pad)
+			if k0.x >= Verkeer.KN: for z_ in Wereld.Kaartdata.B.voor(k0, d0): nieuw_.append([{"k": z_[0], "d": z_[1]}] + pad)
 			else:
 				for e in 4:
 					if e == (d0 + 2) % 4: continue

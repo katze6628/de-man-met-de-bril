@@ -76,7 +76,7 @@ func _kies() -> void:
 	else:      # naar een plek waar iets te doen is, en daar aan de slag
 		gereisd = 3; var P = S.Pl; var Sl = S.Slager.Sl; var l := [Vector3(-3.5, 0, 33), Vector3(300, 0, 58), Vector3(410, 0, 26), Vector3(120, 0, 61), P.DEUR, P.KLANT, P.LUIK, P.KEUKEN, P.TAFEL, P.BBQ, P.RUBY, P.VDEUR, P.DIXI, Sl.DEUR, Sl.BALIE, Sl.STROOM, Sl.HAAK, Sl.LAAD, Sl.SLEUTEL, Vector3(35.4, 0, 16.8), Vector3(39.4, 0, 6.6), Vector3(300, 0, -21), Vector3(-7.5, 0, 25.3)]
 		var c: Vector3 = l[r.randi() % l.size()] + Vector3(r.randf_range(-.8, .8), 0, r.randf_range(-.8, .8)); 
-		if OS.has_environment("STAD"): var B = g.wereld.Bolle.laad(); var q: Vector2 = B._pd(r.randi() % B.pad_.size(), 0); c = Vector3(q.x, 0, q.y)
+		if OS.has_environment("STAD"): var B = g.wereld.Kaartdata.laad(); var q: Vector2 = B._pd(r.randi() % B.pad_.size(), 0); c = Vector3(q.x, 0, q.y)
 		S.reis(c); laatst.append("reis %s" % c.round()); straks.append([.6, -5]); doe_t = 1.6
 	if S.kaart.groot: S.kaart.open(false)
 func _bewaak(d: float) -> void:

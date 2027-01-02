@@ -45,14 +45,14 @@ func _bier() -> void:
 	F.euro(-3.0, DRANK[gedronken % DRANK.size()]); gedronken += 1; spel.geluid_op("tik", g.jebbe.position + Vector3(0, 1, 0), -4.0, 1.5)
 # ------------------------------------------------------------------ bouwen
 func _dicht(a: Vector3, e: Vector3) -> void:
-	var B = Wereld.Bolle.laad(); var m := (a + e) * .5 + Pl.UO; B._zet_in(vak, TEGEL, B._o(m.x - B.OX, m.z, 1.0, 0.0, (e.x - a.x) * .5, (e.z - a.z) * .5, -1.0, e.y, 0))
+	var B = Wereld.Kaartdata.laad(); var m := (a + e) * .5 + Pl.UO; B._zet_in(vak, TEGEL, B._o(m.x - B.OX, m.z, 1.0, 0.0, (e.x - a.x) * .5, (e.z - a.z) * .5, -1.0, e.y, 0))
 func _licht(p: Vector3, e: float, r: float, k := Color(1, .74, .46), sch := false) -> void: Inb._lamp({"n": n}, p, e, r, k, sch)
 func _t(t: String, p: Vector3, yaw: float, maat: int, k: Color, licht := false) -> void: Inb._tekst({"n": n}, t, p, yaw, maat, k, licht)
 func _bouw() -> void:
-	Pl._stof(); n = Node3D.new(); n.name = "uitbuiter_kampfen"; g.add_child(n); n.position = Pl.UO; vak = Wereld.Bolle.Vak.new(); vak.een = 0
+	Pl._stof(); n = Node3D.new(); n.name = "uitbuiter_kampfen"; g.add_child(n); n.position = Pl.UO; vak = Wereld.Kaartdata.Vak.new(); vak.een = 0
 	var b = Bw.Bouw.new(); var m := {"wit": Inb._m("ub_wit", Color(.74, .72, .66), .85), "room": Inb._m("ub_room", Color(.60, .54, .42), .85), "eik": Inb._m("ub_eik", Color(.115, .052, .024), .42), "balk": Inb._m("ub_balk", Color(.052, .030, .018), .7), "plank": Inb._m("ub_plank", Color(.20, .085, .030), .55), "blad": Inb._m("ub_blad", Color(.27, .125, .045), .22), "leer": Inb._m("ub_leer", Color(.20, .018, .016), .38), "koper": Inb._m("ub_koper", Color(.55, .22, .08), .25, 0.0, .9), "goud": Inb._m("ub_goud", Color(.50, .33, .10), .3, 0.0, .85), "vlam": Inb._m("ub_vlam", Color(1, .66, .28), .5, 3.2), "zw": Inb._m("ub_zw", Color(.018, .018, .02), .45), "gord": Inb._m("ub_gord", Color(.016, .017, .022), .95), "mint": Inb._m("ub_mint", Color(.30, .42, .34), .35), "roze": Inb._m("ub_roze", Color(.42, .17, .13), .8), "buis": Inb._m("ub_buis", Color(.70, .69, .66), .5), "steen": Inb._m("ub_steen", Color(.085, .070, .060), .75), "voeg": Inb._m("ub_voeg", Color(.045, .038, .034), .9), "beton": Inb._m("ub_beton", Color(.34, .33, .30), .6), "tegel": Inb._m("ub_tegel", Color(.70, .70, .66), .2), "groen": Inb._m("ub_blad2", Color(.030, .11, .028), .6), "kleed": Inb._m("ub_kleed", Color(.24, .045, .04), .95), "glas": "helder"}
 	_schil(b, m); _keuken(b, m); _bar(b, m); _eetkamer(b, m); _licht_zaal(b, m)
-	var x := MeshInstance3D.new(); x.mesh = b.klaar(); n.add_child(x); x.name = "zaal"; Wereld.Bolle.laad().va[TEGEL] = vak
+	var x := MeshInstance3D.new(); x.mesh = b.klaar(); n.add_child(x); x.name = "zaal"; Wereld.Kaartdata.laad().va[TEGEL] = vak
 func _schil(b, m: Dictionary) -> void:
 	var W: Callable = func(k: String, o: Vector3, u: Vector3, br: float, h: float, ga: Array, nn: Vector3): Pl._wand(b, k, o, u, br, h, ga, nn)
 	# buitenmuren van de zaal, de lichte zaal is hoger

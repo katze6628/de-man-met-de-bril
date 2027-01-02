@@ -1,6 +1,6 @@
 extends Control
 ## Navigatie: zoeken op echt adres of postcode, een route over de echte wegen, en aanwijzingen op het scherm en met een stem.
-## De adressen komen uit de BAG (assets/bolle/adres.res.dat), de wegen uit het rijnet van nl_bolle. Hoort bij de grote kaart (M).
+## De adressen komen uit de BAG (assets/kaart/adres.res.dat), de wegen uit het rijnet van nl_kaartdata. Hoort bij de grote kaart (M).
 const Wereld := preload("res://scripts/nl_wereld.gd"); const O_ := preload("res://scripts/nl_menudelen.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const T := preload("res://scripts/nl_figurentekst.gd")
 var g; var spel; var kaart; var klaar := false; var straat: Array = []; var post: Array = []; var toev: Array = []; var A: PackedByteArray; var XY: PackedByteArray; var N := 0; var GB: PackedByteArray; var vak := {}; var eerste := PackedInt32Array(); var perpost := {}
 var doel := Vector2.INF; var naam := ""; var weg: PackedVector2Array = []; var acties: Array = []; var ai := 0; var lengte := 0.0; var t := 0.0; var gezegd := {}; var herreken := 0.0; var invoer: LineEdit; var lijst: Array = []; var keus := 0; var ft: Font; var vet: Font; var over := 0.0; var volgende := 0.0; var taak := -1
@@ -10,7 +10,7 @@ func start(m, s) -> void:
 	invoer = LineEdit.new(); add_child(invoer); invoer.placeholder_text = "Zoek adres of postcode, bijvoorbeeld: Oudestraat 212"; invoer.visible = false; invoer.add_theme_font_size_override("font_size", 19); invoer.text_changed.connect(func(_x): _zoek()); invoer.text_submitted.connect(func(_x): _kies(keus)); invoer.max_length = 60
 	taak = WorkerThreadPool.add_task(_laad)
 func _laad() -> void:
-	var f := FileAccess.open("res://assets/bolle/adres.res.dat", FileAccess.READ); if f == null: return
+	var f := FileAccess.open("res://assets/kaart/adres.res.dat", FileAccess.READ); if f == null: return
 	var n := f.get_32(); var b := f.get_buffer(f.get_length() - 4).decompress(n, FileAccess.COMPRESSION_ZSTD); if b.size() != n: return
 	var lj := b.decode_u32(0); var la := b.decode_u32(4); var lx := b.decode_u32(8); var j: Dictionary = JSON.parse_string(b.slice(12, 12 + lj).get_string_from_utf8()); A = b.slice(12 + lj, 12 + lj + la); XY = b.slice(12 + lj + la, 12 + lj + la + lx); GB = b.slice(12 + lj + la + lx); straat = j.straat; post = j.post; toev = j.toev; N = int(j.n); vak = j.vak
 	eerste.resize(straat.size() + 1); eerste.fill(-1); eerste[straat.size()] = N
@@ -28,7 +28,7 @@ func plaats(i: int) -> String: return straat[A.decode_u16(i * 8)][1]
 # ------------------------------------------------------------------ zoeken
 static func plat(s: String) -> String: return s.to_lower().replace("é", "e").replace("ë", "e").replace("ï", "i").replace("è", "e").replace("ö", "o").replace("'", "").replace(".", "").replace("-", " ").strip_edges()
 func zoek(tekst: String) -> Array: return _zoek_ruw(tekst).filter(func(r): return binnen(r[2]))
-static func binnen(p: Vector2) -> bool: return p.x >= 3870.0 and p.y <= Wereld.Bolle.SNIJ      # alleen Kampfen en Iesselmuden
+static func binnen(p: Vector2) -> bool: return p.x >= 3870.0 and p.y <= Wereld.Kaartdata.SNIJ      # alleen Kampfen en Iesselmuden
 func _zoek_ruw(tekst: String) -> Array:
 	## [naam, onderschrift, plek]: eerst wat precies klopt, dan wat zo begint
 	var u: Array = []; if not klaar: return u
@@ -90,7 +90,7 @@ func stop() -> void: doel = Vector2.INF; weg = []; acties = []; ai = 0; naam = "
 func _ik() -> Vector2: return kaart.ik()
 func _tak(p: Vector2) -> Array:
 	## dichtste weg: [tak, meters vanaf het begin, afstand]
-	var B = Wereld.Bolle.laad(); var b := [-1, 0.0, 9e9]
+	var B = Wereld.Kaartdata.laad(); var b := [-1, 0.0, 9e9]
 	for r in [0, 1]:
 		var l: Array = B.dichtbij(p) if r == 0 else range(B.tak.size()); 
 		for i in l:
@@ -122,7 +122,7 @@ static func _erin(d: float, k: int, open: Array) -> void:
 		else: hi = m
 	open.insert(lo, [d, k])
 func _bereken() -> bool:
-	var B = Wereld.Bolle.laad(); var p := _ik(); if p.x < 3870.0: p = B.plek_[0] if B.plek_.size() else p
+	var B = Wereld.Kaartdata.laad(); var p := _ik(); if p.x < 3870.0: p = B.plek_[0] if B.plek_.size() else p
 	var a := _tak(p); var z := _tak(doel); if a[0] < 0 or z[0] < 0: return false
 	var Ta: Dictionary = B.tak[a[0]]; var Tz: Dictionary = B.tak[z[0]]; var La := _len(Ta.p); var Lz := _len(Tz.p); 
 	var K := func(T_: Dictionary, L: float) -> float: return L / maxf(float(T_.K[5]), 3.0)
@@ -152,7 +152,7 @@ func _bereken() -> bool:
 	weg.append_array(_stuk(Tz.p, 0.0 if om else Lz, z[1]).slice(1)); l.append([z[0], om]); _acties(l); return true
 func _acties(l: Array) -> void:
 	## waar moet je iets doen: [plek langs de route, soort, straat]
-	var B = Wereld.Bolle.laad(); acties = []; ai = 0; lengte = _len(weg); var s := 0.0; var gem := PackedFloat32Array([0.0])
+	var B = Wereld.Kaartdata.laad(); acties = []; ai = 0; lengte = _len(weg); var s := 0.0; var gem := PackedFloat32Array([0.0])
 	for i in weg.size() - 1: s += weg[i].distance_to(weg[i + 1]); gem.append(s)
 	for i in l.size() - 1:
 		var E: Dictionary = B.tak[l[i][0]]; var kn: int = E.b if l[i][1] else E.a; var U: Dictionary = B.tak[l[i + 1][0]]; var q: PackedVector2Array = E.p; var w: PackedVector2Array = U.p; var m: int = q.size(); var n: int = w.size()

@@ -90,7 +90,7 @@ func _process(d: float) -> void:
 	Haper.merk("begin"); dag.tik(dt); Haper.merk("dag")
 	if net.paneel.visible or spel.film.bezig: jebbe.wil.move = Vector3.ZERO
 	elif tour == "" and not verkeer.rijdt: _besturing()
-	Wereld.Bolle.speler = jebbe.position
+	Wereld.Kaartdata.speler = jebbe.position
 	roof.voor(dt); rijder.voor(dt); jebbe.look_point = jebbe.position + Vector3(0, 1.5, 0) - Basis(Vector3.UP, cy).z * 5; if not verkeer.rijdt: jebbe.tick(dt)
 	Haper.merk("speler"); _geen_sprong(dt); wereld.tik(jebbe.position); wereld.lampschaduw(jebbe.position, dt, [0, 1, 2, 4][kwal]); Haper.merk("wereld"); verkeer.nat = dag.vocht; verkeer.tik(dt); Haper.merk("verkeer"); buurt.nat = nat; buurt.tik(dt); Haper.merk("buurt"); _overeind(dt); var hd: float = til(jebbe.position); h = lerpf(h, hd, 1 - exp(-dt * 14)) if absf(h - hd) < 1.5 else hd; houder.position.y = h
 	if not rijder.camera(dt): _camera(dt)

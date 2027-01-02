@@ -35,14 +35,14 @@ func vul() -> void:
 # ------------------------------------------------------------------ wegennet
 const KN := 100000      # knooppunten van Bolle beginnen hier te tellen
 static func rechts(d: int) -> Vector2: return D[(d + 1) % 4]
-static func plek(k: Vector2i) -> Vector2: return Wereld.Bolle.B.plek(k) if k.x >= KN else Vector2(k.x * 60.0, (k.y + .5) * 120.0)
+static func plek(k: Vector2i) -> Vector2: return Wereld.Kaartdata.B.plek(k) if k.x >= KN else Vector2(k.x * 60.0, (k.y + .5) * 120.0)
 static func ring(k: Vector2i) -> bool: return k.x < KN and posmod(k.x + 4, 13) == 5
 static func arm(k: Vector2i, d: int) -> bool:
-	if k.x >= KN: return Wereld.Bolle.B.arm(k, d)
+	if k.x >= KN: return Wereld.Kaartdata.B.arm(k, d)
 	if d % 2 == 1: return true
 	return Wereld.soort(k.x, k.y if d == 0 else k.y + 1) != "polder"
-static func buur(k: Vector2i, d: int) -> Vector2i: return Wereld.Bolle.B.buur(k, d) if k.x >= KN else k + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][d]
-static func straat(k: Vector2i, d: int) -> String: return Wereld.Bolle.B.straat(k, d) if k.x >= KN else "weg" if d % 2 == 1 else Wereld.soort(k.x, k.y if d == 0 else k.y + 1)
+static func buur(k: Vector2i, d: int) -> Vector2i: return Wereld.Kaartdata.B.buur(k, d) if k.x >= KN else k + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][d]
+static func straat(k: Vector2i, d: int) -> String: return Wereld.Kaartdata.B.straat(k, d) if k.x >= KN else "weg" if d % 2 == 1 else Wereld.soort(k.x, k.y if d == 0 else k.y + 1)
 static func naast(st: String) -> float: return {"weg": 1.65, "hoofd": 1.65, "laan": 1.65, "bedrijf": 1.5}.get(st, 1.25)
 static func hard(st: String) -> float: return {"weg": 11.5, "hoofd": 12.0, "laan": 14.5, "bedrijf": 9.0}.get(st, 7.4)
 static func zone(k: Vector2i) -> float: return 15.0 if ring(k) else 10.0
@@ -59,7 +59,7 @@ static func _pad(punten: PackedVector2Array, vmax: float) -> Dictionary:
 		var q := clampi(i, 2, n - 2) if n > 4 else 1; var a := p[q] - p[maxi(q - 2, 0)]; var b := p[mini(q + 2, n)] - p[q]; var k := absf(a.angle_to(b)) / maxf(.1, (a.length() + b.length()) * .5); vm.append(minf(vmax, sqrt(2.3 / maxf(k, .001))))
 	return {"p": p, "vm": vm, "L": L, "st": L / n}
 func baan(k: Vector2i, d: int) -> Dictionary:
-	if k.x >= KN: return Wereld.Bolle.B.baan(k, d, get_script())
+	if k.x >= KN: return Wereld.Kaartdata.B.baan(k, d, get_script())
 	## rijstrook van knooppunt k in richting d naar het volgende
 	var key := Vector4i(k.x, k.y, d, -1)
 	if not paden.has(key):
@@ -71,7 +71,7 @@ func baan(k: Vector2i, d: int) -> Dictionary:
 		q.merge({"van": k, "naar": b, "d": d, "knoop": false, "st_": st, "stop": 99.0}); paden[key] = q
 	return paden[key]
 func kruising(k: Vector2i, d: int, e: int) -> Dictionary:
-	if k.x >= KN: return Wereld.Bolle.B.kruising(k, d, e, get_script())
+	if k.x >= KN: return Wereld.Kaartdata.B.kruising(k, d, e, get_script())
 	## rijlijn over knooppunt k, binnenkomend in richting d, weg in richting e
 	var key := Vector4i(k.x, k.y, d, e)
 	if paden.has(key): return paden[key]
@@ -118,7 +118,7 @@ func _verder(w: Wagen) -> void:
 	while w.plan.size() < 3:
 		var l: Dictionary = w.plan[-1] if w.plan.size() else w.pad
 		if l.knoop: w.plan.append(baan(l.van, l.e))
-		elif l.naar.x >= KN: w.plan.append(kruising(l.naar, l.da, Wereld.Bolle.B.keuze(l, r)))
+		elif l.naar.x >= KN: w.plan.append(kruising(l.naar, l.da, Wereld.Kaartdata.B.keuze(l, r)))
 		else:
 			var k: Vector2i = l.naar; var keus := []; var som := 0.0
 			for e in 4:
@@ -136,7 +136,7 @@ func _verder(w: Wagen) -> void:
 func _nieuw(begin := false) -> bool:
 	var p := Vector2(jebbe.position.x, jebbe.position.z); var k := Vector2i(roundi(p.x / 60.0) + r.randi_range(-3, 3), floori(p.y / 120.0) + r.randi_range(-1, 1)); var d := r.randi() % 4
 	if p.x > 3870.0:
-		var q_: Array = Wereld.Bolle.laad().strook(p, klok, r)
+		var q_: Array = Wereld.Kaartdata.laad().strook(p, klok, r)
 		if q_.is_empty(): return false
 		k = q_[0]; d = q_[1]
 	elif not arm(k, d): return false
@@ -159,7 +159,7 @@ func _nieuw(begin := false) -> bool:
 func _zicht(q: Vector2) -> bool:
 	## staat er geen huizenrij tussen camera en deze plek?
 	var a := Vector3(q.x, 1.2, q.y); var c := kijk.global_position; c.y = 1.4
-	if q.x > 3870.0: return Wereld.Bolle.laad().zicht(a, c)
+	if q.x > 3870.0: return Wereld.Kaartdata.laad().zicht(a, c)
 	for k in wereld.vakken:
 		if Vector2(k.x * 60.0 - (a.x + c.x) * .5, k.y * 120.0 - (a.z + c.z) * .5).length() > 170.0: continue
 		for b in wereld.vakken[k].d:

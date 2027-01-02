@@ -83,6 +83,6 @@ for x in pal:
 B=[[round(float(b[0]),2),round(float(b[1]),2),round(b[2],3),b[3]] for b in B]; json.dump(B,open('uit/bordplek.json','w')); print('borden',len(B),'rotondes',len(RING),'palen',len(pal),'over',over,dict(tel))
 import struct
 VOLG=['C2','C3','B1','B6','D1','E1','E4','G5','G6','A30','A30e','L8','uitgf']
-with open('/home/claude/gfx/assets/bolle/borden.res.dat','wb') as f:
+with open('/home/claude/gfx/assets/kaart/borden.res.dat','wb') as f:
     f.write(struct.pack('<I',len(B)))
     for b in B: c=[VOLG.index(q)+1 for q in b[3]][:4]; f.write(struct.pack('<fff4B',b[0],b[1],b[2],*(c+[0]*(4-len(c)))))

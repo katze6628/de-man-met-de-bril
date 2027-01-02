@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4qvf5fktt7vb"
-path="res://.godot/imported/kaart.png-483bc85ad7d3c1d67233579dcbcb2dfe.ctex"
+path="res://.godot/imported/kaart.png-ece5eae28f5fb364e5916bd3b8c023dc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/bolle/kaart.png"
-dest_files=["res://.godot/imported/kaart.png-483bc85ad7d3c1d67233579dcbcb2dfe.ctex"]
+source_file="res://assets/kaart/kaart.png"
+dest_files=["res://.godot/imported/kaart.png-ece5eae28f5fb364e5916bd3b8c023dc.ctex"]
 
 [params]
 

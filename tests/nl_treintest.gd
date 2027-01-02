@@ -10,7 +10,7 @@ func _initialize() -> void: seed(4); g = load("res://scenes/open_wereld.tscn").i
 func _process(d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; tt += d
-	if f == 4: B = g.wereld.Bolle.laad(); g.dag.uur = 13.0; g.dag.loopt = false; g.verkeer.aantal = 0; g.buurt.aantal_l = 0; g.buurt.aantal_f = 0; g.spel.vera.geweest = true; g.spel.oma.wacht = 1e9; zet(Vector3(6363.4, 2, 4185))
+	if f == 4: B = g.wereld.Kaartdata.laad(); g.dag.uur = 13.0; g.dag.loopt = false; g.verkeer.aantal = 0; g.buurt.aantal_l = 0; g.buurt.aantal_f = 0; g.spel.vera.geweest = true; g.spel.oma.wacht = 1e9; zet(Vector3(6363.4, 2, 4185))
 	if f < 20: tt = 0.0; return false
 	T = g.spel.trein; t = T.treinen[1]
 	var mid: Vector3 = t.plek(t.s); if vp != Vector3.INF: sprong = maxf(sprong, mid.distance_to(vp))

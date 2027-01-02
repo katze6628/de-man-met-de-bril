@@ -1,7 +1,7 @@
 extends Node
 ## Huizen van binnen. Achter elke voordeur in de drie plaatsen ligt een huis: aanbellen, het slot openpeuteren, rondkijken, spullen meenemen of er als slotenmaker werken.
 ## Het huis staat ver buiten de kaart en wordt pas gemaakt als je naar binnen gaat. Hetzelfde adres geeft altijd hetzelfde huis.
-const Bw := preload("res://scripts/nl_bouw.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Bolle := preload("res://scripts/nl_bolle.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Geb := preload("res://scripts/nl_gebaar.gd"); const Inb := preload("res://scripts/nl_inboedel.gd"); const Mens := preload("res://scripts/nl_mens.gd")
+const Bw := preload("res://scripts/nl_bouw.gd"); const Wereld := preload("res://scripts/nl_wereld.gd"); const Kaartdata := preload("res://scripts/nl_kaartdata.gd"); const Stem := preload("res://scripts/nl_stem.gd"); const Geb := preload("res://scripts/nl_gebaar.gd"); const Inb := preload("res://scripts/nl_inboedel.gd"); const Mens := preload("res://scripts/nl_mens.gd")
 const TB := preload("res://scripts/nl_binnentekst.gd").T
 var O := Vector3(15000, 0, 0); var TEGEL := Vector2i(250, 0)      # met zijn tweeën heeft ieder zijn eigen plek, anders sta je in elkaars huis
 const W := 9.6; const D := 8.0; const H := 2.6; const BESTAND := "user://huizen.json"
@@ -127,10 +127,10 @@ func _leeg() -> void:
 		for c in o.get_children(): if c != n and not er_al.has(c.get_instance_id()) and (c is MeshInstance3D or c is Decal) and c.position.x > 14000.0 and c.position.x < 16000.0: c.queue_free()
 	if bew != null and bew in g.buurt.lopers: g.buurt._weg(bew)
 	bew = null; bew_st = ""; dingen.clear(); if is_instance_valid(n): n.queue_free()
-	n = null; zaak = ""; var B = Bolle.laad(); B.va.erase(TEGEL)
+	n = null; zaak = ""; var B = Kaartdata.laad(); B.va.erase(TEGEL)
 # ------------------------------------------------------------------ het huis zelf
 var vak
-func _blok(p: Vector2, h: Vector2, y1 := H, yaw := 0.0) -> void: Bolle.laad()._zet_in(vak, TEGEL, Bolle._o(O.x - 6000.0 + p.x - W * .5, O.z + p.y - D * .5, cos(yaw), -sin(yaw), h.x, h.y, -1.0, y1, 0))
+func _blok(p: Vector2, h: Vector2, y1 := H, yaw := 0.0) -> void: Kaartdata.laad()._zet_in(vak, TEGEL, Kaartdata._o(O.x - 6000.0 + p.x - W * .5, O.z + p.y - D * .5, cos(yaw), -sin(yaw), h.x, h.y, -1.0, y1, 0))
 func _wand(b, a: Vector2, c: Vector2, gaten: Array, m: String) -> void:
 	## muur met deuropeningen: [plek langs de muur, breedte]
 	var d := c - a; var L := d.length(); d /= L; var bs := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(-d.y, 0, d.x)); var x := 0.0; var l := gaten.duplicate(); l.append([L, 0.0])
@@ -149,7 +149,7 @@ func _maak(naam: String, k: String, p: Vector3, yaw: float, half: Vector2, hoog:
 func _bouw() -> void:
 	var rij: int = 4 if g.net.aan() and not g.net.is_host() else 0; TEGEL = Vector2i(250, rij); O = Vector3(15000, 0, rij * 120.0)
 	er_al = {}; for o in [spel.vies, g.buurt, g.wereld]: for c in o.get_children(): er_al[c.get_instance_id()] = 1
-	st = "in"; n = Node3D.new(); g.wereld.add_child(n); n.position = O - Vector3(W * .5, 0, D * .5); vak = Bolle.Vak.new(); vak.een = 0; var r := RandomNumberGenerator.new(); r.seed = id; dingen.clear()
+	st = "in"; n = Node3D.new(); g.wereld.add_child(n); n.position = O - Vector3(W * .5, 0, D * .5); vak = Kaartdata.Vak.new(); vak.een = 0; var r := RandomNumberGenerator.new(); r.seed = id; dingen.clear()
 	if zaak != "": _bouw_zaak(); return
 	var kl: Color = [Color(.62, .58, .50), Color(.50, .56, .50), Color(.60, .50, .42), Color(.55, .57, .62), Color(.66, .62, .40), Color(.58, .44, .44)][r.randi() % 6]; var m := Inb._m("bi_muur" + kl.to_html(), kl, .92); var tap: Color = [Color(.24, .07, .06), Color(.09, .13, .22), Color(.20, .19, .15), Color(.10, .19, .12)][r.randi() % 4]; var stof := Inb._m("bi_stof" + tap.to_html(), tap, .95); var th := _k("thema") % 9
 	var hout := Inb._m("bi_hout", Color(.30, .19, .11), .55); var donker := Inb._m("bi_donker", Color(.03, .03, .035), .3); var plafond := Inb._m("bi_plafond", Color(.72, .71, .68), .95); var linnen := Inb._m("bi_linnen", Color(.74, .73, .70), .95); var vk: int = r.randi() % 4; var vloer := Inb._m("bi_vloer%d" % vk, [Color(.34, .23, .14), Color(.24, .15, .09), Color(.42, .33, .22), Color(.30, .29, .27)][vk], .5)
@@ -164,11 +164,11 @@ func _bouw() -> void:
 	b.doos(Inb._m("bi_kleed%d" % (r.seed % 5), Color(tap.g * 1.6 + .05, tap.r * 1.2 + .04, tap.b * 1.3 + .05), .98), Vector3(2.2, .006, 2.5), Vector3(2.4, .012, 1.8)); b.doos(hout, Vector3(4.55, 1.5, 1.2), Vector3(.06, .10, .9)); for i in 4: b.doos([stof, donker, linnen, hout][i], Vector3(4.62, 1.18, .88 + i * .21), Vector3(.10, .62, .17))
 	var mi := MeshInstance3D.new(); mi.mesh = b.klaar(); n.add_child(mi); var v := {"n": n}
 	for p in [Vector3(2.2, 2.35, 2.5), Vector3(2.0, 2.35, 6.5), Vector3(5.2, 2.35, 4.0), Vector3(7.8, 2.35, 2.2), Vector3(7.8, 2.35, 6.2)]: Inb._lamp(v, p, 1.15, 6.5, Color(1.0, .80, .58)); var kb = Bw.Bouw.new(); kb.rond("lamp", Vector3.ZERO, Vector3(0, .12, 0), .09, .05, 14); var km := MeshInstance3D.new(); km.mesh = kb.klaar(); km.position = p + Vector3(0, .10, 0); n.add_child(km)
-	_meubels(r, th, stof, hout, donker, linnen); Bolle.laad().va[TEGEL] = vak
+	_meubels(r, th, stof, hout, donker, linnen); Kaartdata.laad().va[TEGEL] = vak
 	var z := Vector3(5.2, 0, .75); g.jebbe.plaats(n.position + z, PI); g.cy = PI; g.vorig_p = Vector3.INF; g.wereld.tik(g.jebbe.position, true); g.sfx.speel("deur", g.jebbe.position, -5)
 	_zet_bewoner()
 func _bouw_zaak() -> void:
-	spel.zaken.bouw(zaak); Bolle.laad().va[TEGEL] = vak; g.jebbe.plaats(n.position + Vector3(5.2, 0, .8), PI); g.cy = PI; g.vorig_p = Vector3.INF; g.wereld.tik(g.jebbe.position, true); g.sfx.speel("deur", g.jebbe.position, -5); bew_t = 0.0; bew_st = ""; spel.zaken.bemand()
+	spel.zaken.bouw(zaak); Kaartdata.laad().va[TEGEL] = vak; g.jebbe.plaats(n.position + Vector3(5.2, 0, .8), PI); g.cy = PI; g.vorig_p = Vector3.INF; g.wereld.tik(g.jebbe.position, true); g.sfx.speel("deur", g.jebbe.position, -5); bew_t = 0.0; bew_st = ""; spel.zaken.bemand()
 func _meubels(r: RandomNumberGenerator, th: int, stof: String, hout: String, donker: String, linnen: String) -> void:
 	_maak("naar buiten", "deur", Vector3(5.2, 0, .02), 0.0, Vector2(.4, .02), 0.0, func(b): b.doos("deur", Vector3(0, 1.03, 0), Vector3(.92, 2.06, .06)); b.rond("staal", Vector3(.36, 1.02, .03), Vector3(.36, 1.02, .10), .02, .02, 8); b.doos("staal", Vector3(.33, 1.02, .10), Vector3(.12, .02, .02)); b.rond("knol", Vector3(.36, .90, .03), Vector3(.36, .90, .045), .022, .022, 12), .9)
 	_maak("de bank", "bank", Vector3(.62, 0, 2.5), -PI * .5, Vector2(1.02, .46), .8, func(b):
@@ -225,7 +225,7 @@ func _bew_tik(dt: float) -> void:
 	bew_t += dt
 	if bew == null: return
 	if not is_instance_valid(bew.n) or not bew in g.buurt.lopers: huis()["ko"] = g.dag.dag; bew = null; bew_st = ""; _bewaar(); return
-	var zicht: bool = Bolle.laad().zicht(Vector3(bew.p.x, 1.2, bew.p.y), g.jebbe.position + Vector3(0, 1.2, 0)); var af: float = bew.p.distance_to(_jp()); bew.deel["bi_z"] = zicht
+	var zicht: bool = Kaartdata.laad().zicht(Vector3(bew.p.x, 1.2, bew.p.y), g.jebbe.position + Vector3(0, 1.2, 0)); var af: float = bew.p.distance_to(_jp()); bew.deel["bi_z"] = zicht
 	match bew_st:
 		"ziet":
 			if binnengelaten: bew_st = "ok"; return

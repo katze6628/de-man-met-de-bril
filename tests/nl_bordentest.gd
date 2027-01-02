@@ -7,7 +7,7 @@ func eis(ok: bool, w: String) -> void:
 func _initialize() -> void: seed(3); g = load("res://scenes/open_wereld.tscn").instantiate(); root.add_child(g)
 func _process(_d: float) -> bool:
 	if not g.is_node_ready(): return false
-	f += 1; var B = g.spel.borden; var S = g.Wereld.Bolle.laad()
+	f += 1; var B = g.spel.borden; var S = g.Wereld.Kaartdata.laad()
 	if f == 5: var p := Vector3(7109.5, 0, 461.1); g.wereld.tik(p, true); g.jebbe.plaats(Vector3(p.x, g.Wereld.hoogte(p), p.z), 0); g.vorig_p = Vector3.INF
 	if f < 200: return false
 	eis(B.aantal > 3000, "%d borden" % B.aantal); eis(B.staat.size() > 4, "%d straatblokken om me heen" % B.staat.size()); var weg := 0; var n := 0; var bots := 0

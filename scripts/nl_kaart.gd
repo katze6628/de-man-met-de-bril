@@ -59,9 +59,9 @@ func _tegels(r: Rect2, c: Vector2, z: float) -> void:
 	draw_rect(r, KL.polder)
 var stad: Texture2D = null; const SM := 2.0      # de echte plaatsen als een plaatje, twee meter per beeldpunt
 func _bolle(r: Rect2, c: Vector2, z: float) -> void:
-	var S = Wereld.Bolle.laad(); var gr: Array = S.gr
-	if stad == null: stad = load("res://assets/bolle/kaart.png")
-	draw_rect(r, KL.polder); var h := r.size * .5 / z; var v := Rect2(c - h, h * 2.0); var a := Rect2(gr[0] + 6000.0, gr[1], stad.get_width() * SM, minf(stad.get_height() * SM, Wereld.Bolle.SNIJ - gr[1])); var u := v.intersection(a)
+	var S = Wereld.Kaartdata.laad(); var gr: Array = S.gr
+	if stad == null: stad = load("res://assets/kaart/kaart.png")
+	draw_rect(r, KL.polder); var h := r.size * .5 / z; var v := Rect2(c - h, h * 2.0); var a := Rect2(gr[0] + 6000.0, gr[1], stad.get_width() * SM, minf(stad.get_height() * SM, Wereld.Kaartdata.SNIJ - gr[1])); var u := v.intersection(a)
 	if u.has_area(): draw_texture_rect_region(stad, Rect2(r.position + (u.position - v.position) * z, u.size * z), Rect2((u.position - a.position) / SM, u.size / SM))
 	if z > 2.4: _scherp(r, c, z)
 	if z > 1.7: _gebouwen(r, c, z)
@@ -118,7 +118,7 @@ const GROND := [Color(.40, .38, .34), Color(.56, .56, .55), Color(.16, .33, .46)
 var scherp := {}; var sch_n := 0
 func _scherp(r: Rect2, c: Vector2, z: float) -> void:
 	## van dichtbij: de ondergrond op een halve meter nauwkeurig, per vak van 60 bij 120 m
-	var B = Wereld.Bolle.laad(); var h := r.size * .5 / z; var o := r.position + r.size * .5; sch_n = 3
+	var B = Wereld.Kaartdata.laad(); var h := r.size * .5 / z; var o := r.position + r.size * .5; sch_n = 3
 	if scherp.size() > 160: scherp.clear()
 	for kx in range(roundi((c.x - h.x) / 60.0), roundi((c.x + h.x) / 60.0) + 1):
 		for kz in range(roundi((c.y - h.y) / 120.0), roundi((c.y + h.y) / 120.0) + 1):

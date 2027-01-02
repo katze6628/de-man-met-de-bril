@@ -52,7 +52,7 @@ func _stoel() -> void:
 		var naar := Vector2(q.x - 6000.0, q.z) - k; n.rotation.y = atan2(-naar.x, -naar.y); stoelen.append(n)      # met de rug naar de kerk
 func plek_nu() -> Vector2: return PLEK[absi(hash([g.dag.dag, "stoel"])) % PLEK.size()]
 func _vrije_plek(p: Vector2) -> Vector3:
-	var S = Wereld.Bolle.laad()
+	var S = Wereld.Kaartdata.laad()
 	for r in 14:
 		for i in (1 if r == 0 else 8):
 			var c := p + Vector2.from_angle(TAU * i / 8.0) * r * .8; if not S.ruw(c.x, c.y) in [0, 4, 5]: continue

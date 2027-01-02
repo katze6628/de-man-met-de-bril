@@ -1,7 +1,7 @@
 extends SceneTree
 ## Elk stuk grond en water van de drie plaatsen moet te tekenen zijn: telt veelhoeken die geen driehoeken opleveren (een gat in de grond)
 func _process(_d: float) -> bool:
-	var K = load("res://scripts/nl_bolle.gd"); var S = K.laad(); var n := 0; var t := 0; var opp := 0.0; var erg: Array = []; var deel := int(OS.get_environment("DEEL") if OS.has_environment("DEEL") else "1")
+	var K = load("res://scripts/nl_kaartdata.gd"); var S = K.laad(); var n := 0; var t := 0; var opp := 0.0; var erg: Array = []; var deel := int(OS.get_environment("DEEL") if OS.has_environment("DEEL") else "1")
 	for k in S.idx:
 		t += 1; if t % deel: continue
 		K.proef = []; S._reken_grond(k, {}); 

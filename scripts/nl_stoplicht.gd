@@ -5,11 +5,11 @@ const Wereld := preload("res://scripts/nl_wereld.gd"); const Bw := preload("res:
 const GROEN := 13.0; const GEEL := 3.2; const LEEG := 2.2; const HALF := GROEN + GEEL + LEEG; const CYCLUS := HALF * 2.0
 var g; var spel; var K: Array = []; var tak := {}; var klok := 0.0; var t := 0.0; var beeld := {}; var flits_t := 0.0; var flitser: OmniLight3D; var vorig := {}; var S: Shader
 func start(m, s) -> void:
-	g = m; spel = s; var B = Wereld.Bolle.laad(); klok = fposmod(Time.get_unix_time_from_system(), CYCLUS * 100.0)
+	g = m; spel = s; var B = Wereld.Kaartdata.laad(); klok = fposmod(Time.get_unix_time_from_system(), CYCLUS * 100.0)
 	for q in B.vri:
 		var i := K.size(); K.append({"p": Vector2(q[0] + B.OX, q[1]), "L": q[3], "off": float(absi(hash([q[0], q[1]])) % 1000) / 1000.0 * CYCLUS, "A": [], "flits": i % 4 == 1})
 		for a in q[2]:
-			var P_: PackedVector2Array = Wereld.Bolle.laad().tak[int(a[1])].p; var L_ := 0.0; for z in P_.size() - 1: L_ += P_[z].distance_to(P_[z + 1])
+			var P_: PackedVector2Array = Wereld.Kaartdata.laad().tak[int(a[1])].p; var L_ := 0.0; for z in P_.size() - 1: L_ += P_[z].distance_to(P_[z + 1])
 			if L_ < 12.0: continue      # een stukje van een paar meter midden op het kruispunt: daar kun je niet meer stoppen
 			tak[Vector2i(int(a[0]), int(a[1]))] = [i, int(a[2])]; K[i].A.append(a)
 	g.verkeer.stoplicht = self; g.buurt.stoplicht = self
@@ -19,7 +19,7 @@ func stand(i: int, gr: int) -> int:
 	var x: float = fposmod(klok + K[i].off - gr * HALF, CYCLUS); return 0 if x < GROEN else (1 if x < GROEN + GEEL else 2)
 func mag(kn: Dictionary, w, tot: float) -> bool:
 	## mag deze auto het kruispunt op
-	var B = Wereld.Bolle.B; var n: int = kn.van.x - B.KN; var ai: int = (int(kn.d) + 2) % 4; if ai >= B.arm_[n].size(): return true
+	var B = Wereld.Kaartdata.B; var n: int = kn.van.x - B.KN; var ai: int = (int(kn.d) + 2) % 4; if ai >= B.arm_[n].size(): return true
 	var q = tak.get(Vector2i(n, int(B.arm_[n][ai][0]))); if q == null: return true
 	var s := stand(q[0], q[1]); return s == 0 or s == 1 and tot < w.v * w.v / 7.0
 func rood(p: Vector2, ri: Vector2) -> bool:
@@ -77,7 +77,7 @@ func _door_rood(w) -> void:
 	for i in K.size():
 		if K[i].p.distance_squared_to(p) > 2500.0: continue
 		for a in K[i].A:
-			var m: Vector2 = Wereld.Bolle.B.plek_[int(a[0])]; var T: Dictionary = Wereld.Bolle.B.tak[int(a[1])]; var v: PackedVector2Array = T.p; var van: Vector2 = v[v.size() - 1 - mini(6, v.size() - 1)] if T.b == int(a[0]) else v[mini(6, v.size() - 1)]; var ri := (m - van).normalized(); var l := (p - m).dot(ri) + 7.0; var k := Vector2i(int(a[0]), int(a[1]))
+			var m: Vector2 = Wereld.Kaartdata.B.plek_[int(a[0])]; var T: Dictionary = Wereld.Kaartdata.B.tak[int(a[1])]; var v: PackedVector2Array = T.p; var van: Vector2 = v[v.size() - 1 - mini(6, v.size() - 1)] if T.b == int(a[0]) else v[mini(6, v.size() - 1)]; var ri := (m - van).normalized(); var l := (p - m).dot(ri) + 7.0; var k := Vector2i(int(a[0]), int(a[1]))
 			var was: float = vorig.get(k, 1.0); vorig[k] = l
 			if was < 0.0 and l >= 0.0 and l < 3.0 and absf((p - m).cross(ri)) < 6.0 and w.vel.normalized().dot(ri) > .75 and stand(i, int(a[2])) == 2 and flits_t <= 0.0:
 				flits_t = 12.0; spel.praatjes.set_meta("rood", spel.praatjes.get_meta("rood", 0) + 1)

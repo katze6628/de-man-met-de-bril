@@ -19,7 +19,7 @@ func _process(d: float) -> bool:
 	if not g.is_node_ready(): return false
 	f += 1; t += d
 	if f == 5:
-		S = g.Wereld.Bolle.laad(); g.dag.uur = 13.0; g.dag.loopt = false; g.verkeer.aantal = 0; g.buurt.aantal_l = 0; g.buurt.aantal_f = 0; g.spel.vera.geweest = true; g.spel.oma.wacht = 1e9; g.spel.figuren.pet_t = 1e9
+		S = g.Wereld.Kaartdata.laad(); g.dag.uur = 13.0; g.dag.loopt = false; g.verkeer.aantal = 0; g.buurt.aantal_l = 0; g.buurt.aantal_f = 0; g.spel.vera.geweest = true; g.spel.oma.wacht = 1e9; g.spel.figuren.pet_t = 1e9
 		var kies := OS.get_environment("TAK")
 		for k in S.tak.size():
 			var T: Dictionary = S.tak[k]; if not T.dek or kies != "" and str(k) != kies: continue

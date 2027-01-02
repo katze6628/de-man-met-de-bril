@@ -11,7 +11,7 @@ func _process(_d: float) -> bool:
 	if f < 30: return false
 	var N = g.spel.navi
 	eis(not N.binnen(Vector2(3000, 0)), "het oude wijkgebied kan geen doel zijn")
-	eis(not N.binnen(Vector2(9387.4, 6177.6)), "Bolle kan geen doel zijn")
+	eis(not N.binnen(Vector2(9387.4, 6177.6)), "de binnenstad kan geen doel zijn")
 	eis(N.binnen(Vector2(6720.8, -244.4)), "De Uitbuiter (Kampfen) kan wel een doel zijn")
 	var buiten := 0; var totaal := 0
 	for q in ["a", "e", "o", "straat", "weg", "1", "laan", "de", "kade", "dorp", "1011", "1000", "2", "3"]:
