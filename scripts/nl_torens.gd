@@ -16,12 +16,13 @@ static func stadsbrug() -> ArrayMesh:
 	for z in [-7.8, 7.8]: b.doos("staal", Vector3(0, 5.65, z), Vector3(36.6, .5, .45))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			var c := Vector3(sx * 18.0, 0, sz * 10.1)
-			## De voeten staan op de pijlers onder het dek; het open witte raam begint bij de rijbaan.
+			var c := Vector3(sx * 18.0, 0, -7.8 if sz < 0.0 else 9.5)
+			## De voeten staan onder het dek. Twee zijstijlen laten een echte
+			## loopdoorgang in de lengterichting van de stoep vrij.
 			b.doos("beton", c + Y * 2.9, Vector3(3.0, 5.8, 3.1))
-			for s in [-1.0, 1.0]: b.doos("wit", c + X * s * 1.05 + Y * 12.9, Vector3(.60, 13.2, 1.65))
-			for h in [9.5, 16.0, 19.2]: b.doos("wit", c + Y * h, Vector3(2.7, .48, 1.9))
-			b.doos("wit", c + Y * 19.1, Vector3(3.1, 1.25, 2.25))
+			for s in [-1.0, 1.0]: b.doos("wit", c + Z * s * 1.65 + Y * 12.9, Vector3(.75, 13.2, .55))
+			for h in [10.5, 16.0, 19.2]: b.doos("wit", c + Y * h, Vector3(.85, .48, 3.9))
+			b.doos("wit", c + Y * 19.1, Vector3(1.0, 1.25, 4.1))
 			b.doos("staal", c + Z * sz * 1.55 + Y * 16.0, Vector3(1.8, 3.8, .9))
 			b.doos("wit", c + Z * sz * 1.65 + Y * 18.0, Vector3(2.25, .75, 1.15))
 			for s in [-1.0, 1.0]:
