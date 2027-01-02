@@ -8,7 +8,7 @@ const STEEN30 := [Color(.33, .150, .095), Color(.29, .135, .095), Color(.36, .18
 const PAN := [Color(.120, .110, .108), Color(.165, .085, .060), Color(.095, .095, .105), Color(.27, .115, .060)]
 const DEUR := [Color(.055, .115, .085), Color(.27, .035, .035), Color(.045, .075, .16), Color(.72, .71, .67), Color(.10, .10, .105), Color(.30, .33, .33), Color(.42, .27, .05), Color(.17, .10, .06)]
 const LAK := [Color(.42, .43, .44), Color(.025, .025, .028), Color(.62, .62, .60), Color(.07, .085, .11), Color(.16, .165, .17), Color(.045, .09, .20), Color(.32, .035, .035), Color(.30, .28, .23), Color(.10, .16, .13)]
-const Kaartdata := preload("res://scripts/nl_kaartdata.gd"); var raster_b := {}; var schuin := {}      # doos -> de echte, gedraaide rechthoek [midden, as, halve lengte, halve breedte]
+const Kaartdata := preload("res://scripts/nl_kaartdata.gd"); const Terrein := preload("res://scripts/nl_terrein.gd"); var raster_b := {}; var schuin := {}      # doos -> de echte, gedraaide rechthoek [midden, as, halve lengte, halve breedte]
 var vakken = {}; var rij: Array = []; var deuren := {}      # vak -> voordeuren, zie nl_leven
 var speler = Vector3.ZERO; var bord_m: StandardMaterial3D; var licht_m: StandardMaterial3D; var avond = 0.0; var lampen: Array = []; var ver = 1; var verkeer = null; var buurt = null; var r = RandomNumberGenerator.new()
 func _ready() -> void:
@@ -437,36 +437,9 @@ func paal_onder(p: Vector2) -> float:
 		if a.distance_squared_to(p) > 90.0: continue
 		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, a + P.ri * P.L)); if d < .16: return .09 * (1.0 - d / .16 * .6)
 	return 0.0
-static func grond(p: Vector3) -> float: return Kaartdata.h(p) if p.x > Kaartdata.GRENS_X else 0.0      # waar de speler op staat; de oude wijk is voor hem vlak
-static func droog(p: Vector3) -> float:
-	## om te weten of je de sloot of het water in loopt: lager dan NAT is nat. In de echte stad zegt de hoogte niets, daar telt de kaart
-	if p.x <= Kaartdata.GRENS_X: return hoogte(p)
-	return -1.2 if Kaartdata.laad().ruw(p.x - Kaartdata.OX, p.z) == 2 else 0.0
-static func hoogte(p: Vector3) -> float:
-	if p.x > Kaartdata.GRENS_X: return Kaartdata.h(p)
-	var c = Vector2i(roundi(p.x / CX), roundi(p.z / CZ)); var x = p.x - c.x * CX; var z = p.z - c.y * CZ; var az = absf(z); var ax = absf(x); var s = soort(c.x, c.y)
-	if s == "hoofd" or s == "laan":
-		var d = Vector2(x, az - 60).length()
-		if d < 5.2: return .10
-		if d < 7: return 0.0
-		if d < 12 or az > 56.8: return -.07
-		if d > 15.2 and d < 17.4: return ring_h(x, 60 - az)
-		if ax < 3.25: return -.07
-		return -.07 if ax < 14.26 and 60 - az < rotrand(ax) else 0.0
-	if az > 56.8: return -.07
-	if c == Dijk.VAK and s == "polder": return maxf(Dijk.h(x, z), -.45 if az < 43 else (0.0 if az > 48.4 or ax > 2.2 else lerpf(-.45, 0.0, clampf((az - 43) / 3.0, 0, 1))))
-	if s == "polder" and az < 43:      # weiland, met een sloot in het midden en aan de rand
-		var sl := minf(ax, 30.0 - ax); return -.45 if sl > 2.6 else lerpf(-1.2, -.45, clampf((sl - 1.2) / 1.4, 0, 1))
-	if s == "polder" and ax > 2.2 and az < 48.4: return lerpf(-.45, -1.2, clampf((az - 43.0) / 1.4, 0, 1)) if az < 45.5 else lerpf(-1.2, 0.0, clampf((az - 46.6) / 1.8, 0, 1))
-	if s == "polder": return -.45 if az < 43 else (0.0 if az > 48.4 or ax > 2.2 else lerpf(-.45, 0.0, clampf((az - 43) / 3.0, 0, 1)))
-	var g = 3.0 if s == "bedrijf" else 2.5
-	if az > 53.4:
-		if ax < g + 1.0: return -.035
-		return -.035 if ax < g + 1.0 + HOEK and Vector2(ax - g - 1.0 - HOEK, az - 53.4).length() > HOEK else .01
-	if az > 51.2: return -.005
-	if az > 46.4: return -.02 if ax < g + 1.0 else 0.0
-	if s == "bedrijf": return -.07 if ax < 3.0 else 0.0
-	return (-.07 + (drempel_h(z) if x < 2.5 else 0.0)) if x > -2.5 and x < 4.5 else 0.0
+static func grond(p: Vector3) -> float: return Terrein.hoogte(p)
+static func droog(p: Vector3) -> float: return Terrein.droog(p)
+static func hoogte(p: Vector3) -> float: return Terrein.hoogte(p)
 # ------------------------------------------------------------------ inrichting
 func _huizenrij(k: Vector2i, v: Dictionary, s: String, kant: int, helft: int) -> void:
 	var q = _rng(k, kant * 10 + helft); var qs = _rng(k, kant); var B: float = {"70": 5.4, "30": 5.9, "nieuw": 5.7}[s]; var D: float = {"70": 8.8, "30": 8.6, "nieuw": 10.0}[s]; var n = int(43.6 / B); var st: Color = {"70": STEEN, "30": STEEN30, "nieuw": STEENN}[s][qs.randi() % (6 if s == "70" else 3)]; var pn: Color = {"70": PAN[qs.randi() % 3], "30": PAN[3 if qs.randf() < .7 else 1], "nieuw": PAN[2]}[s]
@@ -654,12 +627,7 @@ func _kom(v: Dictionary, p: Vector3, yaw: float, naam := "Kampfen", gem := "geme
 	for d in deel: var n := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = d[1]; n.mesh = b; n.position = d[0]; n.material_override = _komst[d[2]]; n.visibility_range_end = 150.0; o.add_child(n)
 	var s := MeshInstance3D.new(); var sb := BoxMesh.new(); sb.size = Vector3(2.0, .045, .006); s.mesh = sb; s.position = Vector3(0, 1.86, -.060); s.rotation.z = .24; s.material_override = _komst[2]; s.visibility_range_end = 150.0; o.add_child(s)
 	var w := {"n": o}; Plekken._bord(w, naam, Vector3(0, 1.91, .066), 0, 62, Color(.95, .95, .95)); Plekken._bord(w, gem, Vector3(0, 1.67, .066), 0, 18, Color(.95, .95, .95)); Plekken._bord(w, naam, Vector3(0, 1.88, -.058), PI, 62, Color(.95, .95, .95))
-static func op_gras(p: Vector3) -> bool:
-	if p.x > Kaartdata.GRENS_X: return Kaartdata.laad().onder(p.x - Kaartdata.OX, p.z) == 5
-	## waar je voetstappen in het gras klinken: weiland en bermen
-	var x := absf(p.x - roundf(p.x / CX) * CX); var z := absf(p.z - roundf(p.z / CZ) * CZ); var s := soort(roundi(p.x / CX), roundi(p.z / CZ))
-	if s == "polder" and z < 48.0: return true
-	return x > 6.0 and (z > 48.4 and z < 51.2 or z > 53.4 and z < 56.6) or s == "laan" and x > 7.4 and z < 46.0
+static func op_gras(p: Vector3) -> bool: return Terrein.op_gras(p)
 func bp_vrij(s: String) -> bool: return s == "" or s == "mast"      # aan beide kanten van de sloot ruimte voor koeien
 func _polder(k: Vector2i, v: Dictionary) -> void:
 	var q = _rng(k, 1); var y = -.45; var bk: String = Verte.baken(k)
